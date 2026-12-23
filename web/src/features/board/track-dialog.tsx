@@ -34,7 +34,7 @@ import { cardKey } from "./columns";
 import { columnOf, columns, moveCard, release, remember } from "./store";
 import s from "./track-dialog.module.css";
 
-const ROW = 42;
+const ROW = 46;
 const SEARCH_DELAY = 300;
 const SHORTEST_SEARCH = 3;
 // GitHub sorts all repositories of one search together, so quiet ones at the end are left out.

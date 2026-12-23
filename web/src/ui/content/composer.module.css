@@ -24,7 +24,7 @@
   display: flex;
   align-items: center;
   gap: 9px;
-  height: 27px;
+  height: 33px;
   margin: 1px 1px 0;
   padding-right: 4px;
   background: var(--side);
@@ -34,7 +34,7 @@
 .tabs {
   display: flex;
   flex: none;
-  height: 27px;
+  height: 33px;
 }
 
 .frame .text {
@@ -56,7 +56,7 @@
 }
 
 .preview {
-  padding: 6px 9px;
+  padding: 7px 9px;
   outline: none;
 }
 
@@ -65,7 +65,7 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 6px;
-  margin-top: 6px;
+  margin-top: 8px;
 }
 
 .mentions {
@@ -81,7 +81,7 @@
 }
 
 .mentions button {
-  height: 24px;
+  height: var(--height-row);
   padding: 0 8px;
   border-radius: var(--radius-small);
 }

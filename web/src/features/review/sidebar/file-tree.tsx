@@ -16,7 +16,7 @@ import type { ReviewStore } from "../store";
 import s from "./file-tree.module.css";
 import { buildTree, type FileRow, type FolderRow, type TreeRow, visibleRows } from "./order";
 
-const ROW = 22;
+const ROW = 24;
 const INDENT = 12;
 
 interface Props {

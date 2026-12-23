@@ -3,7 +3,7 @@
   flex: none;
   align-items: center;
   gap: 12px;
-  height: 24px;
+  height: var(--height);
   padding: 0 10px;
   color: var(--soft);
   font-size: var(--size-small);
@@ -16,7 +16,7 @@
   flex-wrap: wrap;
   justify-content: flex-end;
   gap: 0 14px;
-  height: 24px;
+  height: var(--height);
   overflow: hidden;
 }
 
@@ -24,7 +24,7 @@
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  height: 24px;
+  height: var(--height);
   white-space: nowrap;
 }
 
@@ -34,7 +34,7 @@
   align-items: center;
   gap: 10px;
   margin: 0 var(--gap) var(--gap);
-  padding: 4px 6px 4px 12px;
+  padding: 5px 6px 5px 12px;
   border-radius: var(--radius);
   background: var(--moved);
   color: var(--new-text);

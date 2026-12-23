@@ -17,7 +17,7 @@ interface Props<T> {
   children: (item: T) => JSX.Element;
 }
 
-const ROW = 32;
+const ROW = 34;
 
 /** A search box with a list below, driven by the keyboard. */
 export function Picker<T>(props: Props<T>) {

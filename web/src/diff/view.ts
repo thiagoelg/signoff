@@ -63,10 +63,10 @@ export interface DiffEvents extends SurfaceEvents<DiffRow> {
   currentFile(path: string): void;
 }
 
-const HEADER = 30;
-const GAP = 24;
+const HEADER = 36;
+const GAP = 28;
 const END = 6;
-const NOTE = 40;
+const NOTE = 44;
 const WIDGET_GUESS = 120;
 const TOKEN_DELAY = 40;
 

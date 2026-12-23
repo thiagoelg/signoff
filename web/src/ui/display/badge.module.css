@@ -1,15 +1,15 @@
 .count {
   flex: none;
-  min-width: 18px;
-  height: 16px;
-  padding: 0 5px;
-  border-radius: 8px;
+  min-width: 20px;
+  height: var(--height-chip);
+  padding: 0 6px;
+  border-radius: 9px;
   background: var(--hover);
   color: var(--soft);
   font-size: var(--size-tiny);
   font-variant-numeric: tabular-nums;
   font-weight: 650;
-  line-height: 16px;
+  line-height: var(--height-chip);
   text-align: center;
 }
 
@@ -20,12 +20,12 @@
 
 .tag {
   flex: none;
-  height: 16px;
-  padding: 0 5px;
+  height: var(--height-chip);
+  padding: 0 6px;
   border-radius: var(--radius-small);
   background: var(--hover);
   color: var(--soft);
-  font: 500 var(--size-tiny) / 16px var(--sans);
+  font: 500 var(--size-tiny) / var(--height-chip) var(--sans);
   white-space: nowrap;
 }
 
@@ -43,8 +43,8 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  height: 20px;
-  padding: 0 7px;
+  height: var(--height-small);
+  padding: 0 8px;
   border-radius: var(--radius-small);
   box-shadow: inset 0 0 0 1px var(--control);
   font-size: var(--size-small);

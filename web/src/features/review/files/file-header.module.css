@@ -3,7 +3,7 @@
   align-items: center;
   gap: 7px;
   height: 100%;
-  padding: 0 8px 0 5px;
+  padding: 0 6px 0 5px;
   font: var(--size) / 20px var(--sans);
 }
 
@@ -12,8 +12,8 @@
   align-items: center;
   gap: 7px;
   min-width: 0;
-  height: 22px;
-  padding: 0 4px;
+  height: var(--height-small);
+  padding: 0 6px;
   border-radius: var(--radius);
   font-family: var(--code-font);
   font-size: var(--size-code);

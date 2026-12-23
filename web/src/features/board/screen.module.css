@@ -10,8 +10,8 @@
   flex: none;
   align-items: center;
   gap: 6px;
-  height: 28px;
-  padding: 0 6px 4px;
+  height: calc(var(--height) + 5px);
+  padding: 0 6px 5px;
 }
 
 .filter {
@@ -33,7 +33,7 @@
   display: flex;
   flex: none;
   align-items: flex-start;
-  padding-top: 2px;
+  padding-top: 4px;
   border-radius: var(--radius-panel);
 }
 

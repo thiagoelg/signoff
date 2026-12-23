@@ -35,7 +35,7 @@
   gap: 6px;
   width: 100%;
   min-width: 0;
-  height: 25px;
+  height: var(--height);
   padding: 0 7px;
   border-radius: var(--radius-small);
 }

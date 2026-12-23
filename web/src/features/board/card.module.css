@@ -2,14 +2,14 @@
   position: relative;
   display: block;
   width: 100%;
-  padding: 5px 9px 6px;
+  padding: 8px 10px;
   border-bottom: 1px solid var(--line);
   color: var(--soft);
   font-size: var(--size-small);
-  line-height: 17px;
+  line-height: 18px;
   outline: none;
   content-visibility: auto;
-  contain-intrinsic-size: auto 62px;
+  contain-intrinsic-size: auto 67px;
 }
 
 .card:hover {
@@ -50,11 +50,11 @@
 
 .title {
   display: block;
-  margin: 1px 0;
+  margin: 2px 0;
   color: var(--ink);
   font-size: var(--size);
   font-weight: 600;
-  line-height: 18px;
+  line-height: 19px;
   overflow-wrap: anywhere;
   text-wrap: pretty;
 }
@@ -94,7 +94,7 @@
 }
 
 .corner > button {
-  margin: -2px -3px;
+  margin: -4px -5px;
 }
 
 .card:not(:hover) .corner > button:not(:focus-visible),

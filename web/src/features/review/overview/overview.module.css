@@ -18,8 +18,8 @@
 .about {
   display: flex;
   flex-direction: column;
-  gap: 7px;
-  padding: 9px 14px 12px;
+  gap: 9px;
+  padding: 12px 14px 14px;
   border-bottom: 1px solid var(--edge);
 }
 
@@ -78,7 +78,7 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  height: 27px;
+  height: var(--height);
 }
 
 .verdict {

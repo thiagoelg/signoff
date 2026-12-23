@@ -16,8 +16,8 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  height: 26px;
-  padding: 0 6px;
+  height: var(--height);
+  padding: 0 8px;
   border-radius: var(--radius);
   font-weight: 500;
   white-space: nowrap;

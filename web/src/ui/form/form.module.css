@@ -4,7 +4,7 @@
   align-items: center;
   gap: 7px;
   min-width: 0;
-  height: 24px;
+  height: var(--height);
   padding: 0 4px 0 8px;
   border-radius: var(--radius);
   background: var(--field);
@@ -20,7 +20,7 @@
 .search input,
 .search input:focus {
   flex: 1;
-  height: 22px;
+  height: 100%;
   padding: 0;
   background: none;
   box-shadow: none;

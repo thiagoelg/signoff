@@ -122,8 +122,8 @@ input[type="number"],
 select,
 textarea {
   min-width: 0;
-  height: 26px;
-  padding: 0 8px;
+  height: var(--height);
+  padding: 0 9px;
   border: 0;
   border-radius: var(--radius);
   outline: none;
@@ -134,7 +134,7 @@ textarea {
 
 textarea {
   height: auto;
-  padding: 4px 8px;
+  padding: 6px 9px;
 }
 
 input[type="text"]:focus,

@@ -27,11 +27,11 @@
 
 .code {
   min-width: 0;
-  padding: 1px 4px;
+  padding: 1px 5px;
   border-radius: var(--radius-small);
   background: var(--hover);
   color: var(--ink);
-  font: 500 var(--size-code) / 16px var(--mono);
+  font: 500 var(--size-code) / 18px var(--mono);
   letter-spacing: 0;
 }
 

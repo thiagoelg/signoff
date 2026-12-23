@@ -24,8 +24,8 @@
   flex: none;
   align-items: center;
   gap: 6px;
-  height: 30px;
-  padding: 0 5px 0 9px;
+  height: var(--height-bar);
+  padding: 0 6px 0 10px;
   color: var(--ink);
   font-size: var(--size-small);
   font-weight: 650;

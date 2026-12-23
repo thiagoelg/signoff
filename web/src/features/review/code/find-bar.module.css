@@ -3,7 +3,7 @@
   flex: none;
   align-items: center;
   gap: 3px;
-  padding: 4px 6px;
+  padding: 5px 6px;
   border-bottom: 1px solid var(--edge);
   background: var(--side);
 }
@@ -20,11 +20,11 @@
 }
 
 .option {
-  min-width: 20px;
-  height: 18px;
+  min-width: 22px;
+  height: 20px;
   border-radius: var(--radius-small);
   color: var(--soft);
-  font: 500 var(--size-code) / 18px var(--mono);
+  font: 500 var(--size-code) / 20px var(--mono);
   text-align: center;
 }
 

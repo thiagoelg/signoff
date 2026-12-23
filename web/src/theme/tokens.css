@@ -14,6 +14,12 @@
   --radius: 4px;
   --radius-panel: 6px;
   --gap: 4px;
+  /* Heights that leave room above and below the text: key caps and tags, rows of a list, small controls, controls, bars. */
+  --height-chip: 18px;
+  --height-row: 24px;
+  --height-small: 24px;
+  --height: 28px;
+  --height-bar: 36px;
   --accent: #ff6b00;
   --ring: 0 0 0 1.5px var(--accent);
 }

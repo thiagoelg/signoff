@@ -13,13 +13,13 @@
   display: flex;
   align-items: center;
   gap: 5px;
-  height: 28px;
+  height: var(--height-bar);
   padding: 0 5px;
   border-bottom: 1px solid var(--edge);
 }
 
 .head.closed {
-  height: 26px;
+  height: 32px;
   padding-right: 9px;
   border-bottom: 0;
   background: var(--hover);
@@ -33,7 +33,7 @@
   display: flex;
   flex-direction: column;
   gap: 6px;
-  padding: 8px 9px 8px 10px;
+  padding: 9px 10px 10px;
 }
 
 .actions {
@@ -46,7 +46,7 @@
   align-items: center;
   gap: 10px;
   width: 100%;
-  height: 26px;
+  height: 32px;
   padding: 0 10px;
   color: var(--soft);
 }
