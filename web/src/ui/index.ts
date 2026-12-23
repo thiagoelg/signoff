@@ -20,7 +20,7 @@ export { CheckIcon, type Status, StatusIcon } from "./icon/status-icon";
 export { Banner, BusyLine, ProgressLine, StatusBar } from "./layout/bars";
 export { Empty } from "./layout/empty";
 export { Panel, PanelHead } from "./layout/panel";
-export { Resizer } from "./layout/resizer";
+export { PanelResizer, Resizer } from "./layout/resizer";
 export { Tab, TabBar } from "./layout/tabs";
 export { goBack, OnBack } from "./overlay/back";
 export { Dialog } from "./overlay/dialog";

@@ -11,6 +11,7 @@ export interface ShownColumn {
   placed: string[];
   /** The keys of the cards the user put in order. They come first in `cards`. */
   ranked: string[];
+  width?: number;
   cards: string[];
   total: number;
   problem: string;
@@ -21,7 +22,7 @@ const newestFirst = (a: PRSummary, b: PRSummary) => b.updatedAt.localeCompare(a.
 /** Decides which cards each column shows. A card the user placed appears only there. */
 export function arrange(columns: readonly Column[], boards: readonly Board[]): ShownColumn[] {
   const placed = new Set(columns.flatMap((c) => c.cards.map(cardKey)));
-  return columns.map(({ id, title, query, cards, order }) => {
+  return columns.map(({ id, title, query, cards, order, width }) => {
     const results = boards.flatMap((b) => b.columns.filter((c) => c.id === id));
     const found = results
       .flatMap((r) => r.found)
@@ -38,6 +39,7 @@ export function arrange(columns: readonly Column[], boards: readonly Board[]): S
       query,
       placed: own,
       ranked,
+      width,
       cards: [...ranked, ...all.filter((key) => !ranked.includes(key))],
       total: own.length + foundTotal - (found.length - free.length),
       problem: results.find((r) => r.problem)?.problem ?? "",
@@ -141,4 +143,36 @@ export const indexInGap = (from: number, gap: number): number => (gap > from ? g
 export function moveColumn(columns: readonly Column[], id: string, to: number): Column[] {
   const from = columns.findIndex((c) => c.id === id);
   return columns.toSpliced(from, 1).toSpliced(to, 0, columns[from]);
+}
+
+export const NARROWEST_COLUMN = 206;
+
+/**
+ * Moves the border on the right of the column at `index`. The next column gives and takes the
+ * space, until it is as narrow as possible. After that the board grows and scrolls.
+ * `overflow` is how much wider than the window the board already is.
+ */
+export function moveBorder(
+  widths: readonly number[],
+  index: number,
+  distance: number,
+  overflow: number,
+): number[] {
+  const [left, right] = [widths[index], widths[index + 1]];
+  const moved = Math.max(distance, NARROWEST_COLUMN - left);
+  const taken = overflow > 0 ? Math.min(0, moved + overflow) : moved;
+  const next = [...widths];
+  next[index] = left + moved;
+  next[index + 1] = Math.max(Math.min(right, NARROWEST_COLUMN), right - taken);
+  return next;
+}
+
+/**
+ * Turns widths on the screen into widths to save. Columns that fit are scaled down in proportion,
+ * so that they also fit into a smaller window.
+ */
+export function compactWidths(widths: readonly number[], room: number): number[] {
+  const total = widths.reduce((sum, w) => sum + w, 0);
+  const scale = total > room + 1 ? 1 : Math.min(1, NARROWEST_COLUMN / Math.min(...widths));
+  return widths.map((w) => Math.round(w * scale * 10) / 10);
 }

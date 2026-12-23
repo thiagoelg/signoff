@@ -30,6 +30,7 @@ import { ColumnDialog } from "./column-dialog";
 import { cardKey, indexInGap, nextOf } from "./columns";
 import { dragged, endDrag, setGap, setTarget, target } from "./drag";
 import { BoardFooter } from "./footer";
+import { startResize } from "./resize";
 import { inScope, partOf, qualifierOf, type ScopeKind } from "./scope";
 import { ScopeButton, ScopePicker } from "./scope-picker";
 import s from "./screen.module.css";
@@ -37,6 +38,7 @@ import {
   columnOf,
   columns,
   deleteColumn,
+  hasColumnWidths,
   isDone,
   isSearchResult,
   missingColumns,
@@ -46,6 +48,7 @@ import {
   releaseDone,
   reorderCard,
   reorderColumn,
+  resetColumnWidths,
   resetOrder,
   restoreColumns,
   settleMergedCards,
@@ -58,6 +61,7 @@ import { TrackDialog } from "./track-dialog";
 
 const REFRESH = 120_000;
 const NEW_COLUMN = "new";
+const RESIZE_STEP = 40;
 
 interface Selection {
   column: string;
@@ -173,6 +177,15 @@ export function BoardScreen() {
     if (c && shown && neighbor && !isSearchResult(c.column)) {
       reorderCard(c.key, delta < 0 ? neighbor : nextOf(shown.column.cards, neighbor));
       setSelected({ ...c });
+    }
+  };
+  const canResize = () => columns().length > 1 && visible().length === columns().length;
+  /** The last column has no border on its right, so its left one moves the other way. */
+  const resizeCurrent = (distance: number) => () => {
+    const index = columns().findIndex((c) => c.id === current()?.column);
+    const isLast = index === columns().length - 1;
+    if (index >= 0) {
+      startResize(board, isLast ? index - 1 : index)(isLast ? -distance : distance);
     }
   };
   const openCard = (column: string, key: string) => {
@@ -300,6 +313,7 @@ export function BoardScreen() {
         disabled: index === columns().length - 1,
         run: () => reorderColumn(id, index + 1),
       },
+      { label: "Reset the width of all columns", disabled: !hasColumnWidths(), run: resetColumnWidths },
       null,
       { label: "Delete the column", danger: true, run: () => deleteColumn(id) },
     ]);
@@ -416,6 +430,22 @@ export function BoardScreen() {
         return c !== undefined && columnOf(c.key)?.placed.includes(c.key) === true;
       },
       run: onCurrent(release),
+    },
+    {
+      id: "board.wider",
+      title: "Make the column wider",
+      group: "Board",
+      keys: [">"],
+      enabled: canResize,
+      run: resizeCurrent(RESIZE_STEP),
+    },
+    {
+      id: "board.narrower",
+      title: "Make the column narrower",
+      group: "Board",
+      keys: ["<"],
+      enabled: canResize,
+      run: resizeCurrent(-RESIZE_STEP),
     },
     { id: "board.track", title: "Track pull requests", group: "Board", keys: ["t"], run: track },
     { id: "board.new-column", title: "New column", group: "Board", keys: ["N"], run: newColumn },
@@ -581,6 +611,11 @@ export function BoardScreen() {
                     onCardMenu={(key, at) => cardMenu(id, key, at)}
                     onColumnMenu={(at) => columnMenu(id, at)}
                     onTrack={() => setOverlay({ type: "track", column: id })}
+                    onResize={
+                      canResize() && index() < columns().length - 1
+                        ? () => startResize(board, index())
+                        : undefined
+                    }
                     onClose={clear}
                   />
                 );

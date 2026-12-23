@@ -395,6 +395,11 @@ export interface Column {
    * They come first. A key stays here while its pull request is not in the column.
    */
   order?: string[];
+  /**
+   * Width is the narrowest width in pixels. Columns share the rest of the window in proportion
+   * to it. Zero stands for the default.
+   */
+  width?: number /* float64 */;
 }
 /**
  * ColumnItems is what one host has for a column.

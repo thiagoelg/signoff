@@ -203,6 +203,17 @@ export function reorderColumn(id: string, to: number): void {
   change(moveColumn(columns(), id, to));
 }
 
+/** Saves the widths of all columns, in their order. */
+export function setColumnWidths(widths: readonly number[]): void {
+  change(columns().map((c, i) => ({ ...c, width: widths[i] })));
+}
+
+export const hasColumnWidths = (): boolean => columns().some((c) => c.width);
+
+export function resetColumnWidths(): void {
+  change(columns().map((c) => ({ ...c, width: undefined })));
+}
+
 export function deleteColumn(id: string): void {
   const index = columns().findIndex((c) => c.id === id);
   const column = columns()[index];

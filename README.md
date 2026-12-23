@@ -40,12 +40,14 @@ The board starts with six columns: To review, Reviewed, Tracked, My PRs, Ready t
 - The filter finds titles, repositories, people and labels.
 - With more than one GitHub instance, every card shows the short name of its instance, such as `github` or `acme` for `github.acme.com`.
 - Press `N` to add a column, with or without a search. The menu of a column edits, moves and deletes it. Drag its header to reorder the board.
+- Drag the gap between two columns to resize them, or press `<` and `>`. A double click on the gap brings back the default widths.
 
 | Keys | What they do |
 | --- | --- |
 | `h` `j` `k` `l`, or the arrows | Select a card |
 | `J` `K` | Move the card down or up in its column |
 | `H` `L`, `m` | Move the card to the left or right, or to a column by name |
+| `<` `>` | Make the column of the selected card narrower or wider |
 | `Delete` | Remove a card that you placed from its column |
 | `Enter` | Review it |
 | `o`, `r` | Show only one organization or repository |

@@ -91,6 +91,9 @@ type Column struct {
 	// Order holds the lowercase keys of the pull requests that the user put in order.
 	// They come first. A key stays here while its pull request is not in the column.
 	Order []string `json:"order,omitempty"`
+	// Width is the narrowest width in pixels. Columns share the rest of the window in proportion
+	// to it. Zero stands for the default.
+	Width float64 `json:"width,omitempty"`
 }
 
 // ColumnItems is what one host has for a column.

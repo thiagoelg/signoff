@@ -3,9 +3,11 @@ import type { Board, Column, PRSummary } from "~/api";
 import {
   arrange,
   cardKey,
+  compactWidths,
   daysOfMerged,
   dropOldMerged,
   indexInGap,
+  moveBorder,
   moveColumn,
   nextOf,
   placeCard,
@@ -191,5 +193,28 @@ describe("dropOldMerged", () => {
       "is:merged merged:>=@today-21d updated:>=@today-30d involves:@me",
     );
     expect(withDaysOfMerged("is:open", 21)).toBe("is:open");
+  });
+});
+
+describe("the width of a column", () => {
+  it("shares the space with the next column", () => {
+    expect(moveBorder([300, 300, 300], 0, 50, 0)).toEqual([350, 250, 300]);
+    expect(moveBorder([300, 300, 300], 0, -50, 0)).toEqual([250, 350, 300]);
+  });
+
+  it("grows past the window when the next column cannot get narrower", () => {
+    expect(moveBorder([300, 300, 300], 0, 200, 0)).toEqual([500, 206, 300]);
+    expect(moveBorder([300, 300, 300], 0, -200, 0)).toEqual([206, 394, 300]);
+  });
+
+  it("changes only one column while the board scrolls", () => {
+    expect(moveBorder([400, 300], 0, 50, 100)).toEqual([450, 300]);
+    expect(moveBorder([400, 300], 0, -80, 100)).toEqual([320, 300]);
+    expect(moveBorder([400, 300], 0, -150, 100)).toEqual([250, 350]);
+  });
+
+  it("saves widths that also fit into a smaller window", () => {
+    expect(compactWidths([412, 824], 1236)).toEqual([206, 412]);
+    expect(compactWidths([500, 206, 300], 900)).toEqual([500, 206, 300]);
   });
 });

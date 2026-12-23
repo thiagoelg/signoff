@@ -32,7 +32,7 @@ import {
   Empty,
   openMenu,
   Panel,
-  Resizer,
+  PanelResizer,
   Tab,
   TabBar,
   toast,
@@ -440,7 +440,7 @@ function Screen(props: { pull: PRRef; metrics: Metrics }) {
             />
             <Commits store={store} nav={nav} />
           </aside>
-          <Resizer
+          <PanelResizer
             side="left"
             width={currentSettings().treeWidth}
             onChange={(treeWidth) => changeSettings({ treeWidth })}
@@ -534,7 +534,7 @@ function Screen(props: { pull: PRRef; metrics: Metrics }) {
           </div>
         </Panel>
         <Show when={nav.codeOpen() && nav.page() === "files"}>
-          <Resizer
+          <PanelResizer
             side="right"
             width={currentSettings().panelWidth}
             onChange={(panelWidth) => changeSettings({ panelWidth })}

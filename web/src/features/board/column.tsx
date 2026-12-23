@@ -1,10 +1,10 @@
 import { For, Show } from "solid-js";
-import { Count, IconButton, Link } from "~/ui";
+import { Count, IconButton, Link, Resizer } from "~/ui";
 import { Card } from "./card";
 import s from "./column.module.css";
 import { nextOf, type ShownColumn } from "./columns";
 import { dragged, endDrag, gap, setTarget, startDrag, target } from "./drag";
-import { columnOf, columns, isSearchResult, moveCard, pullOf, reorderCard } from "./store";
+import { columnOf, columns, isSearchResult, moveCard, pullOf, reorderCard, resetColumnWidths } from "./store";
 
 interface Props {
   column: ShownColumn;
@@ -20,6 +20,8 @@ interface Props {
   onCardMenu: (key: string, at: { x: number; y: number }) => void;
   onColumnMenu: (at: { x: number; y: number }) => void;
   onTrack: () => void;
+  /** Starts to move the border on the right. Left out when there is no column to share the space with. */
+  onResize?: () => (distance: number) => void;
   onClose: () => void;
 }
 
@@ -96,6 +98,7 @@ export function ColumnView(props: Props) {
         // Only the last column shows the gap after it. The others leave that to their neighbor.
         [s.gapAfter]: gap() === columns().length && isBesideGap(1),
       }}
+      style={{ "--width": props.column.width }}
       data-column={temporary() ? undefined : props.column.id}
       aria-label={props.column.title}
       onDragEnter={onDragOver}
@@ -171,6 +174,13 @@ export function ColumnView(props: Props) {
           <p class={s.note}>{hidden()} older ones are not shown.</p>
         </Show>
       </div>
+      <Show when={props.onResize}>
+        {(start) => (
+          <div class={s.border}>
+            <Resizer onStart={() => start()()} onReset={resetColumnWidths} />
+          </div>
+        )}
+      </Show>
     </section>
   );
 }
