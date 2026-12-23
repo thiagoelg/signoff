@@ -255,19 +255,3 @@ func (r *Repo) ReadBlobs(ctx context.Context, oids []string, maxSize int, fn fun
 	}
 	return cmd.Wait()
 }
-
-// Checkout writes the files of a commit to target, for tools that need a real folder.
-func (r *Repo) Checkout(ctx context.Context, sha, target string) error {
-	if err := r.Ensure(ctx, sha); err != nil {
-		return err
-	}
-	if err := os.MkdirAll(target, 0o700); err != nil {
-		return err
-	}
-	cmd := r.command(ctx, "-c", "core.hooksPath=/dev/null", "-c", "core.symlinks=false", "--work-tree="+target, "read-tree", "--reset", "-u", sha)
-	cmd.Env = append(cmd.Env, "GIT_INDEX_FILE="+target+".index", "GIT_LFS_SKIP_SMUDGE=1")
-	if out, err := cmd.CombinedOutput(); err != nil {
-		return fmt.Errorf("git checkout: %s", strings.TrimSpace(string(out)))
-	}
-	return nil
-}

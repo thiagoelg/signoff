@@ -1,8 +1,6 @@
-import { For, Show } from "solid-js";
 import type { Settings } from "~/api";
 import { changeSettings, currentSettings } from "~/state";
-import { Button, Dialog, Field } from "~/ui";
-import s from "./settings.module.css";
+import { Dialog, Field } from "~/ui";
 
 export function SettingsDialog(props: { onClose: () => void }) {
   const settings = currentSettings;
@@ -44,28 +42,6 @@ export function SettingsDialog(props: { onClose: () => void }) {
           />
         </Field>
       </div>
-      <Show when={settings().trustedRepos.length > 0}>
-        <section>
-          <h3>Trusted repositories</h3>
-          <ul>
-            <For each={settings().trustedRepos}>
-              {(repo) => (
-                <li class={s.repo}>
-                  <span class="clip">{repo}</span>
-                  <Button
-                    size="small"
-                    onClick={() =>
-                      changeSettings({ trustedRepos: settings().trustedRepos.filter((r) => r !== repo) })
-                    }
-                  >
-                    Stop trusting
-                  </Button>
-                </li>
-              )}
-            </For>
-          </ul>
-        </section>
-      </Show>
     </Dialog>
   );
 }

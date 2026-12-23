@@ -41,7 +41,6 @@ import { type CodeAccess, CodePanel } from "./code/code-panel";
 import { createFinder, FindBar } from "./code/find-bar";
 import { FileFinder, type FinderKind, SymbolFinder, TextFinder } from "./code/finders";
 import { createHover, HoverView } from "./code/hover";
-import { ServersDialog } from "./code/servers";
 import { reviewCommands } from "./commands";
 import { FileHeader } from "./files/file-header";
 import { createMenus } from "./files/menus";
@@ -89,7 +88,6 @@ function Screen(props: { pull: PRRef; metrics: Metrics }) {
   const [current, setCurrent] = createSignal("");
   const [finishing, setFinishing] = createSignal<ReviewEvent | null>(null);
   const [finding, setFinding] = createSignal<FinderKind | null>(null);
-  const [showServers, setShowServers] = createSignal(false);
   const [cursorThread, setCursorThread] = createSignal<string>();
   const card = createHover(store);
   const overview = createOverviewState(store);
@@ -276,7 +274,6 @@ function Screen(props: { pull: PRRef; metrics: Metrics }) {
       finish: setFinishing,
       find: setFinding,
       toggleTree: () => setTreeOpen((v) => !v),
-      showServers: () => setShowServers(true),
       card,
       overview,
       diffThreads,
@@ -587,7 +584,7 @@ function Screen(props: { pull: PRRef; metrics: Metrics }) {
           </aside>
         </Show>
       </div>
-      <Footer store={store} nav={nav} onServers={() => setShowServers(true)} />
+      <Footer store={store} nav={nav} />
       <HoverView card={card} />
       <Show when={finishing()}>
         {(event) => (
@@ -614,9 +611,6 @@ function Screen(props: { pull: PRRef; metrics: Metrics }) {
           <TextFinder {...finderProps} />
         </Match>
       </Switch>
-      <Show when={showServers()}>
-        <ServersDialog store={store} onClose={() => setShowServers(false)} />
-      </Show>
     </div>
   );
 }

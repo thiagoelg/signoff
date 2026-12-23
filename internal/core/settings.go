@@ -11,7 +11,6 @@ type Settings struct {
 	Columns    []Column `json:"columns"`
 	// FollowedRepos adds repositories, by key, to those the user watches on GitHub.
 	FollowedRepos []string `json:"followedRepos"`
-	TrustedRepos  []string `json:"trustedRepos"`
 }
 
 func DefaultSettings() Settings {
@@ -19,7 +18,6 @@ func DefaultSettings() Settings {
 		Theme: "system", Layout: "split", FontSize: 14, TabSize: 4, TreeWidth: 280, PanelWidth: 520,
 		Columns:       DefaultColumns(),
 		FollowedRepos: []string{},
-		TrustedRepos:  []string{},
 	}
 }
 

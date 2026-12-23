@@ -1,4 +1,4 @@
-package index
+package codeintel
 
 import (
 	"bytes"
@@ -88,6 +88,12 @@ type definition struct {
 	kind   string
 	line   int
 	column int
+	// owner is the type or object that the definition is a part of.
+	owner string
+	// nested means that the definition is inside of another one.
+	nested bool
+	// embedded means that the owner also has the members of the type with this name.
+	embedded bool
 }
 
 type fileSymbols struct {
@@ -111,29 +117,52 @@ func hashWord(w []byte) uint32 {
 type span struct{ start, end int }
 
 type scanner struct {
-	lang  lang
-	group string
-	spans []span
-	defs  []definition
+	lang   lang
+	group  string
+	spans  []span
+	defs   []definition
+	owners []owner
+	// attributes holds the attributes of Python objects that were found already.
+	attributes map[string]bool
 }
 
 func (s *scanner) line(no int, line []byte) {
 	trimmed := bytes.TrimLeft(line, " \t")
-	if len(trimmed) == 0 || isComment(s.lang, trimmed) || len(line) > 2000 {
+	if len(bytes.TrimSpace(trimmed)) == 0 || len(line) > 2000 {
 		return
 	}
 	indent := len(line) - len(trimmed)
+	s.leave(trimmed, indent)
 	s.spans = identifiers(line, s.spans[:0])
-	if s.lang == langGo && s.goGroup(no, line, trimmed, indent) {
+	before := len(s.defs)
+	if s.bodyMember(no, line, trimmed, indent) {
 		return
 	}
-	if len(s.spans) == 0 {
-		return
-	}
-	if s.keywordDefinition(no, line, indent) {
+	s.openBody(line, trimmed, indent)
+	if s.lang == langGo && s.goGroup(no, line, trimmed, indent) || len(s.spans) == 0 || s.keywordDefinition(no, line, indent) {
+		s.finish(line, indent, before)
 		return
 	}
 	s.shapedDefinition(no, line, trimmed, indent)
+	s.finish(line, indent, before)
+}
+
+// finish completes the definitions that a line has added.
+func (s *scanner) finish(line []byte, indent, before int) {
+	for i := before; i < len(s.defs); i++ {
+		d := &s.defs[i]
+		d.nested = indent > 0 && s.group == ""
+		if d.owner == "" && len(s.owners) > 0 && s.owners[len(s.owners)-1].kind != "function" {
+			d.owner = s.owners[len(s.owners)-1].name
+		}
+		if d.owner != "" && s.lang == langPython && d.kind == "function" {
+			d.kind = "method"
+		}
+	}
+	if len(s.defs) > before {
+		last := s.defs[len(s.defs)-1]
+		s.opened(line, last.name, last.kind, indent)
+	}
 }
 
 func identifiers(line []byte, out []span) []span {
@@ -222,6 +251,10 @@ func (s *scanner) accept(line []byte, name span, kind string, indent int, export
 	last := before[len(before)-1]
 	switch s.lang {
 	case langJS:
+		if kind == "type" {
+			after := bytes.TrimLeft(line[name.end:], " ")
+			return isIdentByte(last) && len(after) > 0 && (after[0] == '=' || after[0] == '<')
+		}
 		if kind != "constant" && kind != "variable" {
 			return isIdentByte(last) || last == '*'
 		}
@@ -251,13 +284,28 @@ func (s *scanner) goMethod(no int, line []byte, from int) bool {
 	if end < 0 {
 		return true
 	}
+	receiver := lastWord(line[from : from+end])
 	for _, sp := range s.spans {
 		if sp.start > from+end {
 			s.add(no, line, sp, "method")
+			s.defs[len(s.defs)-1].owner = receiver
 			break
 		}
 	}
 	return true
+}
+
+// lastWord returns the type in a receiver such as "(s *Stack[T]".
+func lastWord(receiver []byte) string {
+	if i := bytes.IndexByte(receiver, '['); i >= 0 {
+		receiver = receiver[:i]
+	}
+	words := identifiers(receiver, nil)
+	if len(words) == 0 {
+		return ""
+	}
+	last := words[len(words)-1]
+	return string(receiver[last.start:last.end])
 }
 
 // shapedDefinition recognizes definitions that no keyword introduces.
@@ -280,6 +328,24 @@ func (s *scanner) shapedDefinition(no int, line, trimmed []byte, indent int) {
 	}
 }
 
+// headOfMethod tells "render(a) {" and "render(a): void {" from calls such as "expect(a).toEqual({".
+func headOfMethod(params []byte) bool {
+	depth := 0
+	for i, c := range params {
+		switch c {
+		case '(':
+			depth++
+		case ')':
+			depth--
+			if depth == 0 {
+				rest := bytes.TrimLeft(params[i+1:], " ")
+				return len(rest) > 0 && (rest[0] == '{' || rest[0] == ':')
+			}
+		}
+	}
+	return false
+}
+
 func (s *scanner) jsMember(no int, line, trimmed []byte, indent int) {
 	if indent == 0 || !isIdentByte(trimmed[0]) && trimmed[0] != '#' {
 		return
@@ -295,7 +361,7 @@ func (s *scanner) jsMember(no int, line, trimmed []byte, indent int) {
 	rest := line[name.end:]
 	end := bytes.TrimRight(line, " \t\r")
 	switch {
-	case len(rest) > 0 && (rest[0] == '(' || rest[0] == '<') && end[len(end)-1] == '{' && !bytes.Contains(rest, []byte("=>")) && !bytes.Contains(rest, []byte("function")):
+	case len(rest) > 0 && (rest[0] == '(' && headOfMethod(rest) || rest[0] == '<') && end[len(end)-1] == '{' && !bytes.Contains(rest, []byte("=>")) && !bytes.Contains(rest, []byte("function")):
 		s.add(no, line, name, "method")
 	case (bytes.HasPrefix(rest, []byte(" = ")) || bytes.HasPrefix(rest, []byte(": "))) && (bytes.Contains(rest, []byte("=>")) && bytes.ContainsAny(rest[:4], "(a") || bytes.Contains(rest, []byte(" function"))):
 		s.add(no, line, name, "method")

@@ -59,14 +59,15 @@ type Highlighter interface {
 	Cached(key, file, text string) core.Tokens
 }
 
-// Searcher answers the questions only the built-in index can answer.
-type Searcher interface {
+type CodeIndex interface {
+	// Prepare starts to read a revision in the background and returns quickly.
+	Prepare(ws codeintel.Workspace)
+	Ready(ws codeintel.Workspace) bool
+	Definition(ctx context.Context, ws codeintel.Workspace, q core.CodeQuery) (core.CodeAnswer, error)
+	References(ctx context.Context, ws codeintel.Workspace, q core.CodeQuery) (core.CodeAnswer, error)
+	Hover(ctx context.Context, ws codeintel.Workspace, q core.CodeQuery) (core.Hover, error)
 	Symbols(ctx context.Context, ws codeintel.Workspace, query string, limit int) ([]core.Symbol, error)
-	SearchText(ctx context.Context, ws codeintel.Workspace, text string) ([]core.Location, error)
-}
-
-type LanguageServers interface {
-	Status(ws codeintel.Workspace) []core.ServerStatus
+	SearchText(ctx context.Context, ws codeintel.Workspace, text string) (core.CodeAnswer, error)
 }
 
 type Host struct {
@@ -79,9 +80,7 @@ type Deps struct {
 	OpenRepo    func(core.RepoRef) (Repo, error)
 	Store       Store
 	Highlighter Highlighter
-	Code        *codeintel.Service
-	Searcher    Searcher
-	Servers     LanguageServers
+	Code        CodeIndex
 	Events      *Events
 	ReadOnly    bool
 	Demo        bool

@@ -28,14 +28,11 @@ type CodeQuery struct {
 }
 
 type CodeAnswer struct {
-	// Provider names the engine that answered: a language server or the built-in index.
-	Provider  string     `json:"provider"`
 	Locations []Location `json:"locations"`
 	Truncated bool       `json:"truncated"`
 }
 
 type Hover struct {
-	Provider string `json:"provider"`
 	// Signature is plain source text.
 	Signature string `json:"signature"`
 	Docs      string `json:"docs"`
@@ -51,15 +48,6 @@ type FileText struct {
 	SHA    string `json:"sha"`
 	Text   string `json:"text"`
 	Tokens Tokens `json:"tokens"`
-}
-
-type ServerStatus struct {
-	Name      string   `json:"name"`
-	Languages []string `json:"languages"`
-	// State is one of "missing", "untrusted", "available", "starting", "ready" or "failed".
-	State   string `json:"state"`
-	Install string `json:"install"`
-	Error   string `json:"error"`
 }
 
 type RepoStatus struct {

@@ -14,23 +14,21 @@ const module = "github.com/thiagoelg/signoff"
 // allowed lists, for every package, which packages of this module it may import.
 // Adapters know the core types and nothing about each other. Only main knows them all.
 var allowed = map[string][]string{
-	"internal/core":            {},
-	"internal/arch":            {},
-	"internal/ghauth":          {},
-	"internal/launch":          {},
-	"web":                      {},
-	"internal/diff":            {"internal/core"},
-	"internal/highlight":       {"internal/core"},
-	"internal/store":           {"internal/core"},
-	"internal/codeintel":       {"internal/core"},
-	"internal/codeintel/index": {"internal/core", "internal/codeintel"},
-	"internal/codeintel/lsp":   {"internal/core", "internal/codeintel"},
-	"internal/gitrepo":         {"internal/core", "internal/diff"},
-	"internal/github":          {"internal/core", "internal/diff", "internal/ghauth"},
-	"internal/demo":            {"internal/core", "internal/ghauth"},
-	"internal/app":             {"internal/core", "internal/diff", "internal/codeintel"},
-	"internal/server":          {"internal/core", "internal/app"},
-	"internal/mcp":             {"internal/core", "internal/launch"},
+	"internal/core":      {},
+	"internal/arch":      {},
+	"internal/ghauth":    {},
+	"internal/launch":    {},
+	"web":                {},
+	"internal/diff":      {"internal/core"},
+	"internal/highlight": {"internal/core"},
+	"internal/store":     {"internal/core"},
+	"internal/codeintel": {"internal/core"},
+	"internal/gitrepo":   {"internal/core", "internal/diff"},
+	"internal/github":    {"internal/core", "internal/diff", "internal/ghauth"},
+	"internal/demo":      {"internal/core", "internal/ghauth"},
+	"internal/app":       {"internal/core", "internal/diff", "internal/codeintel"},
+	"internal/server":    {"internal/core", "internal/app"},
+	"internal/mcp":       {"internal/core", "internal/launch"},
 }
 
 func TestBoundaries(t *testing.T) {

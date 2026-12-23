@@ -12,7 +12,6 @@ import (
 	"slices"
 	"strings"
 	"testing"
-	"time"
 
 	"github.com/thiagoelg/signoff/internal/core"
 	"github.com/thiagoelg/signoff/internal/demo"
@@ -192,14 +191,6 @@ func TestCodeNavigation(t *testing.T) {
 	c.must("GET", c.pull+"/references?path=api/client.go&line=70&column=13&word=isTemporary", nil, &refs)
 	if len(refs.Locations) != 2 {
 		t.Errorf("references: %+v", refs)
-	}
-	for range 100 {
-		var servers []core.ServerStatus
-		c.must("GET", c.pull+"/servers", nil, &servers)
-		if len(servers) > 0 && (servers[0].State == "ready" || servers[0].State == "missing") {
-			break
-		}
-		time.Sleep(30 * time.Millisecond)
 	}
 	var tokens core.DiffTokens
 	var diff core.Diff

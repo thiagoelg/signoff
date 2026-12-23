@@ -8,7 +8,6 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
-	"slices"
 	"sync"
 	"time"
 
@@ -16,8 +15,7 @@ import (
 )
 
 const (
-	cacheMaxAge    = 30 * 24 * time.Hour
-	checkoutMaxAge = 7 * 24 * time.Hour
+	cacheMaxAge = 30 * 24 * time.Hour
 )
 
 type Store struct {
@@ -52,13 +50,6 @@ func TakeOver(from, to string) error {
 }
 
 func (s *Store) prune() {
-	// A server deletes its checkouts when it exits. What is left after a week belongs to one that crashed.
-	checkouts, _ := os.ReadDir(filepath.Join(s.cache, "checkouts"))
-	for _, e := range checkouts {
-		if info, err := e.Info(); err == nil && time.Since(info.ModTime()) > checkoutMaxAge {
-			_ = os.RemoveAll(filepath.Join(s.cache, "checkouts", e.Name()))
-		}
-	}
 	entries, _ := os.ReadDir(filepath.Join(s.cache, "json"))
 	for _, e := range entries {
 		if info, err := e.Info(); err == nil && time.Since(info.ModTime()) > cacheMaxAge {
@@ -92,10 +83,6 @@ func (s *Store) Settings() core.Settings {
 
 func (s *Store) SaveSettings(settings core.Settings) error {
 	return writeJSON(filepath.Join(s.data, "settings.json"), settings)
-}
-
-func (s *Store) TrustsRepo(ref core.RepoRef) bool {
-	return slices.Contains(s.Settings().TrustedRepos, ref.Key())
 }
 
 type draftFile struct {

@@ -1,17 +1,17 @@
 import { createMemo, Show } from "solid-js";
 import { boot } from "~/state";
-import { Button, LineCount, StatusBar, StatusText, Tag } from "~/ui";
+import { LineCount, type Status, StatusBar, StatusText, Tag } from "~/ui";
 import type { Navigator } from "./navigator";
 import { mergeState } from "./overview/merge-conditions";
 import { MERGE_STATE } from "./overview/merging";
 import type { ReviewStore } from "./store";
 
-const INDEX_LABEL: Record<string, string> = {
-  fetching: "Fetching code…",
-  mirrored: "Reading code…",
-  indexing: "Indexing code…",
-  ready: "Code navigation",
-  failed: "Code navigation failed",
+/** What the code index is busy with. There is nothing to say once it is ready. */
+const INDEX_STATE: Record<string, [Status, string]> = {
+  fetching: ["wait", "Fetching code…"],
+  mirrored: ["wait", "Reading code…"],
+  indexing: ["wait", "Indexing code…"],
+  failed: ["bad", "Code navigation failed"],
 };
 
 const OVERVIEW_HINTS = [
@@ -41,7 +41,7 @@ function newCommits(store: ReviewStore): number | undefined {
   return seen < 0 ? undefined : pr.commits.length - 1 - seen;
 }
 
-export function Footer(props: { store: ReviewStore; nav: Navigator; onServers: () => void }) {
+export function Footer(props: { store: ReviewStore; nav: Navigator }) {
   const fresh = createMemo(() => newCommits(props.store));
   const files = () => props.store.diff()?.files ?? [];
   const sum = (key: "additions" | "deletions") => files().reduce((n, f) => n + f[key], 0);
@@ -62,13 +62,13 @@ export function Footer(props: { store: ReviewStore; nav: Navigator; onServers: (
       <Show when={boot()?.readOnly}>
         <Tag hint="Nothing is sent to GitHub">Read-only</Tag>
       </Show>
-      <Button
-        size="small"
-        hint={props.store.repo()?.error || "Shows what answers questions about the code"}
-        onClick={props.onServers}
-      >
-        {INDEX_LABEL[props.store.repo()?.state ?? ""] ?? "Code navigation"}
-      </Button>
+      <Show when={INDEX_STATE[props.store.repo()?.state ?? ""]}>
+        {(state) => (
+          <StatusText status={state()[0]} hint={props.store.repo()?.error}>
+            {state()[1]}
+          </StatusText>
+        )}
+      </Show>
     </StatusBar>
   );
 }

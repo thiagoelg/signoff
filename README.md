@@ -88,9 +88,9 @@ The review screen also helps you read less:
 
 ## Code navigation
 
-A built-in index answers for many languages at once. If a language server is installed, Signoff uses it for exact answers. It knows servers for Go, TypeScript, JavaScript, Python, C, C++, PHP, Shell, Rust, Java, Kotlin, C#, Ruby, Swift and Lua. The status bar shows which ones run and how to install the others.
+Go to definition, find usages, the signature on hover and the symbol search work without any setup. Signoff reads the source text of the whole repository and follows scopes, imports and declared types. It never builds or runs code of the repository.
 
-Some language servers run code from the repository, such as build scripts. Signoff starts those only after you trust the repository.
+It knows Go, TypeScript, JavaScript and Python best, and also covers Java, Kotlin, C#, C, C++, Rust, Swift, PHP, Ruby, Dart, Lua, Shell and more. When Signoff cannot tell which of several things a name means, it lists them with the most likely one first. Names from outside of the repository, such as the standard library, have no definition to show.
 
 ## Let agents prepare reviews
 
@@ -123,7 +123,7 @@ cd web && pnpm test --watch
 | `internal/github`, `internal/ghauth` | GitHub's APIs, and the logins of `gh` |
 | `internal/gitrepo` | Small mirrors of repositories |
 | `internal/diff`, `internal/highlight` | Parsing diffs, finding moved code and changed words, syntax colors |
-| `internal/codeintel` | Code navigation, with the engines `index` and `lsp` |
+| `internal/codeintel` | Code navigation: the index and the search for definitions and usages |
 | `internal/store` | Settings, drafts and caches on disk |
 | `internal/server` | The HTTP API for the window and for agents |
 | `internal/mcp` | Tools for agents, on top of the HTTP API |
@@ -135,8 +135,7 @@ Two checks enforce the boundaries. `internal/arch/arch_test.go` lists which Go p
 
 ### Extending
 
-- **A language server:** add an entry to `Catalog` in `internal/codeintel/lsp/catalog.go`.
-- **A navigation engine:** implement `codeintel.Provider` and pass it to `codeintel.New` in `wire.go`.
+- **A language for code navigation:** add its file endings and keywords in `internal/codeintel/scan.go`, and how it introduces names in `scope.go`.
 - **A shortcut or command:** add it to `reviewCommands` in `web/src/features/review/commands.ts`. The help and the command palette pick it up.
 - **A tool for agents:** add it in `internal/mcp`. If it writes something, also allow its path in `internal/server/agents.go`.
 - **A color or a size:** change the CSS variables in `web/src/theme/tokens.css`. Both themes are in that file, and no other file sets a color of its own.

@@ -18,7 +18,6 @@ import type {
   PullRequest,
   RepoRef,
   ReviewDraft,
-  ServerStatus,
   Settings,
   Submission,
   ViewedFiles,
@@ -113,7 +112,6 @@ export class PullApi {
   viewed = () => get<ViewedFiles>(`${this.base}/viewed`);
 
   prepare = () => request<void>("POST", `${this.base}/prepare`);
-  servers = () => get<ServerStatus[]>(`${this.base}/servers`);
   definition = (q: CodeQuery, signal?: AbortSignal) =>
     get<CodeAnswer>(`${this.base}/definition`, { ...q }, signal);
   references = (q: CodeQuery, signal?: AbortSignal) =>

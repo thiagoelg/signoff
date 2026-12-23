@@ -38,15 +38,10 @@ export interface CodeQuery {
   qualifier: string;
 }
 export interface CodeAnswer {
-  /**
-   * Provider names the engine that answered: a language server or the built-in index.
-   */
-  provider: string;
   locations: Location[];
   truncated: boolean;
 }
 export interface Hover {
-  provider: string;
   /**
    * Signature is plain source text.
    */
@@ -61,16 +56,6 @@ export interface FileText {
   sha: string;
   text: string;
   tokens: Tokens;
-}
-export interface ServerStatus {
-  name: string;
-  languages: string[];
-  /**
-   * State is one of "missing", "untrusted", "available", "starting", "ready" or "failed".
-   */
-  state: string;
-  install: string;
-  error: string;
 }
 export interface RepoStatus {
   repo: string;
@@ -533,7 +518,6 @@ export interface Settings {
    * FollowedRepos adds repositories, by key, to those the user watches on GitHub.
    */
   followedRepos: string[];
-  trustedRepos: string[];
 }
 export interface HostInfo {
   name: string;

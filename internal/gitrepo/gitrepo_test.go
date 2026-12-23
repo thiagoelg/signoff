@@ -85,14 +85,6 @@ func TestMirror(t *testing.T) {
 	if len(got) != 2 || !strings.Contains(got[0], "func B") {
 		t.Errorf("blobs: %v", got)
 	}
-
-	target := filepath.Join(t.TempDir(), "tree")
-	if err := repo.Checkout(ctx, first, target); err != nil {
-		t.Fatal(err)
-	}
-	if data, _ := os.ReadFile(filepath.Join(target, "a.go")); string(data) != "package a\n\nfunc A() {}\n" {
-		t.Errorf("checkout: %q", data)
-	}
 }
 
 func TestRejectsOptionLikeRevisions(t *testing.T) {

@@ -8,8 +8,6 @@ import (
 
 	"github.com/thiagoelg/signoff/internal/app"
 	"github.com/thiagoelg/signoff/internal/codeintel"
-	"github.com/thiagoelg/signoff/internal/codeintel/index"
-	"github.com/thiagoelg/signoff/internal/codeintel/lsp"
 	"github.com/thiagoelg/signoff/internal/core"
 	"github.com/thiagoelg/signoff/internal/demo"
 	"github.com/thiagoelg/signoff/internal/ghauth"
@@ -43,14 +41,10 @@ func build(o options, data, cache string) (*built, error) {
 		return nil, err
 	}
 	events := app.NewEvents()
-	symbols := index.New(events.RepoStatus)
-	// Two servers can run side by side, and each one empties its folder on start.
-	servers := lsp.New(filepath.Join(st.CacheDir("checkouts"), fmt.Sprint(os.Getpid())), st.TrustsRepo)
-	closers = append(closers, servers.Close)
 
 	byName := map[string]*ghauth.Host{}
 	deps := app.Deps{
-		Store: st, Highlighter: highlight.New(), Code: codeintel.New(servers, symbols), Searcher: symbols, Servers: servers,
+		Store: st, Highlighter: highlight.New(), Code: codeintel.New(events.RepoStatus),
 		Events: events, ReadOnly: o.readOnly, Demo: o.demo, Version: version,
 	}
 	for _, h := range hosts {

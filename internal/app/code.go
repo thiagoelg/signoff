@@ -47,7 +47,7 @@ func (a *App) PrepareCode(ref core.PRRef) {
 			return
 		}
 		status := core.RepoStatus{Repo: ref.RepoRef.Key(), SHA: ws.SHA, State: "mirrored"}
-		if !a.Code.Fallback().Ready(ws, "") {
+		if !a.Code.Ready(ws) {
 			a.Events.RepoStatus(core.RepoStatus{Repo: status.Repo, SHA: ws.SHA, State: "fetching"})
 		}
 		if _, err := a.warm(ctx, ref); err != nil {
@@ -57,19 +57,11 @@ func (a *App) PrepareCode(ref core.PRRef) {
 		}
 		a.Events.RepoStatus(status)
 		a.Code.Prepare(ws)
-		if a.Code.Fallback().Ready(ws, "") {
+		if a.Code.Ready(ws) {
 			status.State = "ready"
 			a.Events.RepoStatus(status)
 		}
 	})
-}
-
-func (a *App) ServerStatus(ctx context.Context, ref core.PRRef) ([]core.ServerStatus, error) {
-	ws, err := a.workspace(ctx, ref)
-	if err != nil {
-		return nil, err
-	}
-	return a.Servers.Status(ws), nil
 }
 
 func (a *App) Definition(ctx context.Context, ref core.PRRef, q core.CodeQuery) (core.CodeAnswer, error) {
@@ -101,7 +93,7 @@ func (a *App) Symbols(ctx context.Context, ref core.PRRef, query string) ([]core
 	if err != nil {
 		return nil, err
 	}
-	return a.Searcher.Symbols(ctx, ws, query, 100)
+	return a.Code.Symbols(ctx, ws, query, 100)
 }
 
 func (a *App) SearchCode(ctx context.Context, ref core.PRRef, text string) (core.CodeAnswer, error) {
@@ -109,8 +101,7 @@ func (a *App) SearchCode(ctx context.Context, ref core.PRRef, text string) (core
 	if err != nil {
 		return core.CodeAnswer{}, err
 	}
-	found, err := a.Searcher.SearchText(ctx, ws, text)
-	return core.CodeAnswer{Provider: "index", Locations: found}, err
+	return a.Code.SearchText(ctx, ws, text)
 }
 
 func (a *App) Paths(ctx context.Context, ref core.PRRef) ([]string, error) {

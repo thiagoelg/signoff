@@ -27,7 +27,6 @@ interface Context {
   finish: (event: ReviewEvent) => void;
   find: (what: FinderKind) => void;
   toggleTree: () => void;
-  showServers: () => void;
   card: HoverCard;
   overview: OverviewState;
   /** The threads that stand in the diff. */
@@ -442,7 +441,6 @@ export function reviewCommands(x: Context): Command[] {
       keys: ["mod+shift+f"],
       run: () => x.find("text"),
     },
-    { id: "code.servers", title: "Language servers", group: "Code", run: x.showServers },
   ];
 
   const show: Command[] = [

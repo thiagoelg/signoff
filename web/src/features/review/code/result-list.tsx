@@ -30,7 +30,7 @@ export function ResultList(props: Props) {
         <span class="clip">{props.title}</span>
         <small class="nowrap">
           {props.answer.locations.length}
-          {props.answer.truncated ? "+" : ""}, by {props.answer.provider}
+          {props.answer.truncated ? "+" : ""}
         </small>
       </PanelHead>
       <div class={s.list}>

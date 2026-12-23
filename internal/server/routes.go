@@ -151,7 +151,6 @@ func (s *Server) codeRoutes(mux *http.ServeMux, pull string) {
 		a.PrepareCode(ref)
 		return nil, nil
 	}))
-	mux.HandleFunc("GET "+pull+"/servers", onPull(func(r *http.Request, ref core.PRRef) (any, error) { return a.ServerStatus(r.Context(), ref) }))
 	mux.HandleFunc("GET "+pull+"/definition", onPull(func(r *http.Request, ref core.PRRef) (any, error) {
 		return a.Definition(r.Context(), ref, codeQuery(r))
 	}))
