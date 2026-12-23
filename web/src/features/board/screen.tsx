@@ -23,6 +23,7 @@ import {
   type MenuItem,
   openMenu,
   SearchField,
+  toast,
   toastError,
 } from "~/ui";
 import { ColumnView } from "./column";
@@ -123,14 +124,17 @@ export function BoardScreen() {
       return { column, cards, filtered: !keepAll || scope() !== "" };
     });
   });
+  const firstCard = (): Selection | undefined => {
+    const first = visible().find((v) => v.cards.length > 0);
+    return first && { column: first.column.id, key: first.cards[0] };
+  };
+  /** The selected card. While a filter is set, it is the first match until the user selects another one. */
   const current = createMemo((): Selection | undefined => {
     const chosen = selected();
-    const list = visible();
-    if (chosen && list.some((v) => v.column.id === chosen.column && v.cards.includes(chosen.key))) {
+    if (chosen && visible().some((v) => v.column.id === chosen.column && v.cards.includes(chosen.key))) {
       return chosen;
     }
-    const first = list.find((v) => v.cards.length > 0);
-    return first && { column: first.column.id, key: first.cards[0] };
+    return filter().trim() ? firstCard() : undefined;
   });
   const currentPull = () => {
     const c = current();
@@ -147,11 +151,19 @@ export function BoardScreen() {
     { defer: true },
   );
 
+  const unselect = () => {
+    setSelected(undefined);
+    // A card that keeps the focus would still react to Enter.
+    (document.activeElement as HTMLElement | null)?.blur();
+  };
+
   const move = (delta: number) => () => {
-    const c = current();
+    const from = current();
+    const c = from ?? firstCard();
     const cards = visible().find((v) => v.column.id === c?.column)?.cards;
     if (c && cards) {
-      const at = Math.max(0, Math.min(cards.length - 1, cards.indexOf(c.key) + delta));
+      const start = from ? cards.indexOf(from.key) : -1;
+      const at = Math.max(0, Math.min(cards.length - 1, start + delta));
       setSelected({ column: c.column, key: cards[at] });
     }
   };
@@ -159,6 +171,7 @@ export function BoardScreen() {
     const c = current();
     const list = visible();
     if (!c) {
+      setSelected(firstCard());
       return;
     }
     const from = list.findIndex((v) => v.column.id === c.column);
@@ -249,6 +262,8 @@ export function BoardScreen() {
   const goBack = () => {
     if (filter() || shownColumns().some((c) => isSearchResult(c.id))) {
       clear();
+    } else if (current()) {
+      unselect();
     } else {
       setScope("");
     }
@@ -370,6 +385,8 @@ export function BoardScreen() {
     const c = current();
     if (c) {
       run(c.key);
+    } else {
+      toast("Select a card first.");
     }
   };
 
@@ -392,34 +409,34 @@ export function BoardScreen() {
     },
     { id: "board.top", title: "First card", group: "Board", keys: ["g g", "Home"], run: move(-1e6) },
     { id: "board.end", title: "Last card", group: "Board", keys: ["G", "End"], run: move(1e6) },
-    { id: "board.open", title: "Review it", group: "Board", keys: ["Enter"], run: open },
+    { id: "board.open", title: "Review it", group: "Board", keys: ["Enter"], run: onCurrent(open) },
     {
       id: "board.shift-down",
       title: "Move the card down",
       group: "Board",
       keys: ["J", "shift+ArrowDown"],
-      run: shift(1),
+      run: onCurrent(shift(1)),
     },
     {
       id: "board.shift-up",
       title: "Move the card up",
       group: "Board",
       keys: ["K", "shift+ArrowUp"],
-      run: shift(-1),
+      run: onCurrent(shift(-1)),
     },
     {
       id: "board.carry-left",
       title: "Move the card to the left",
       group: "Board",
       keys: ["H", "shift+ArrowLeft"],
-      run: carry(-1),
+      run: onCurrent(carry(-1)),
     },
     {
       id: "board.carry-right",
       title: "Move the card to the right",
       group: "Board",
       keys: ["L", "shift+ArrowRight"],
-      run: carry(1),
+      run: onCurrent(carry(1)),
     },
     {
       id: "board.move",
@@ -448,7 +465,7 @@ export function BoardScreen() {
       group: "Board",
       keys: [">"],
       enabled: canResize,
-      run: resizeCurrent(RESIZE_STEP),
+      run: onCurrent(resizeCurrent(RESIZE_STEP)),
     },
     {
       id: "board.narrower",
@@ -456,7 +473,7 @@ export function BoardScreen() {
       group: "Board",
       keys: ["<"],
       enabled: canResize,
-      run: resizeCurrent(-RESIZE_STEP),
+      run: onCurrent(resizeCurrent(-RESIZE_STEP)),
     },
     { id: "board.track", title: "Track pull requests", group: "Board", keys: ["t"], run: track },
     { id: "board.new-column", title: "New column", group: "Board", keys: ["N"], run: newColumn },
@@ -498,26 +515,32 @@ export function BoardScreen() {
       title: "Open on GitHub",
       group: "Board",
       keys: ["g h"],
-      run: () => {
+      run: onCurrent(() => {
         const pull = currentPull();
         if (pull) {
           window.open(pull.url, "_blank", "noopener");
         }
-      },
+      }),
     },
     {
       id: "board.copy-link",
       title: "Copy the link",
       group: "Board",
       keys: ["y"],
-      run: () => {
+      run: onCurrent(() => {
         const pull = currentPull();
         if (pull) {
           void copyText(pull.url);
         }
-      },
+      }),
     },
-    { id: "board.clear", title: "Clear the filter", group: "Board", keys: ["Escape"], run: goBack },
+    {
+      id: "board.clear",
+      title: "Clear the filter or the selection",
+      group: "Board",
+      keys: ["Escape"],
+      run: goBack,
+    },
   ]);
 
   return (
@@ -589,12 +612,18 @@ export function BoardScreen() {
           fallback={<p class={s.loading}>Loading your pull requests…</p>}
         >
           {/* biome-ignore lint/a11y/noStaticElementInteractions: the menu of a column moves it, too */}
+          {/* biome-ignore lint/a11y/useKeyWithClickEvents: Escape unselects a card, too */}
           <div
             class={s.board}
             ref={board}
             onDragEnter={onColumnDragOver}
             onDragOver={onColumnDragOver}
             onDrop={onColumnDrop}
+            onClick={(e) => {
+              if (!(e.target as Element).closest("[data-card], button, a, [data-resizer]")) {
+                unselect();
+              }
+            }}
             onDragLeave={(e) => {
               if (!board.contains(e.relatedTarget as Node | null)) {
                 setTarget(null);

@@ -50,6 +50,7 @@ The board starts with six columns: To review, Reviewed, Tracked, My PRs, Ready t
 | `<` `>` | Make the column of the selected card narrower or wider |
 | `Delete` | Remove a card that you placed from its column |
 | `Enter` | Review it |
+| `Esc`, or a click on empty space | Clear the filter, then the selection |
 | `o`, `r` | Show only one organization or repository |
 | `g` `h` | Open it on GitHub |
 | `/`, `Ctrl+Enter` | Filter the board, search all of GitHub |

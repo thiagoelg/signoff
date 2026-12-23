@@ -31,7 +31,7 @@ export function Resizer(props: Props) {
   };
   return (
     // biome-ignore lint/a11y/noStaticElementInteractions: shortcuts and settings change the same widths
-    <div class={s.resizer} onPointerDown={start} onDblClick={() => props.onReset?.()} />
+    <div data-resizer class={s.resizer} onPointerDown={start} onDblClick={() => props.onReset?.()} />
   );
 }
 
