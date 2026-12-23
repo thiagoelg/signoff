@@ -29,7 +29,7 @@
 
 .folder {
   color: var(--soft);
-  font-size: 12px;
+  font-size: var(--size-small);
 }
 
 .mark {

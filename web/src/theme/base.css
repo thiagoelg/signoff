@@ -17,9 +17,11 @@ body {
   overflow: hidden;
   background: var(--frame);
   color: var(--text);
-  font: 13px / 20px var(--sans);
-  letter-spacing: -0.003em;
+  font: var(--size) / 20px var(--sans);
   -webkit-font-smoothing: antialiased;
+
+  /* Without this, Chromium on Linux rounds the width of every letter to whole pixels. */
+  text-rendering: geometricPrecision;
 }
 
 #app {
@@ -46,7 +48,7 @@ h1,
 h2,
 h3 {
   color: var(--ink);
-  font-size: 14px;
+  font-size: var(--size-large);
   font-weight: 650;
   letter-spacing: -0.012em;
 }

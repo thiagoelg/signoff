@@ -42,7 +42,7 @@
   flex: none;
   width: 36px;
   color: var(--soft);
-  font: 11px / 20px var(--mono);
+  font: var(--size-tiny) / 20px var(--mono);
   letter-spacing: 0;
   text-align: right;
 }

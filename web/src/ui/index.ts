@@ -1,4 +1,5 @@
 export { Button, IconButton, KeyButton } from "./action/button";
+export { copyText } from "./action/copy";
 export { HintHost } from "./action/hint";
 export { Kbd } from "./action/kbd";
 export { BarLink, Link } from "./action/link";

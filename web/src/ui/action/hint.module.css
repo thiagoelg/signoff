@@ -10,7 +10,7 @@
   background: var(--raised);
   box-shadow: var(--float);
   color: var(--ink);
-  font-size: 12px;
+  font-size: var(--size-small);
   font-weight: 500;
   line-height: 16px;
   pointer-events: none;

@@ -468,7 +468,7 @@ export function reviewCommands(x: Context): Command[] {
       title: "Switch between the overview and the files",
       group: "View",
       keys: ["o"],
-      run: () => (onFiles() ? nav.setPage("overview") : nav.showFiles()),
+      run: nav.switchPage,
     },
     {
       id: "view.layout",

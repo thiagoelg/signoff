@@ -9,6 +9,7 @@ const PATHS = {
   closed: "M6 5l3 3-3 3",
   close: "M4 4l8 8M12 4l-8 8",
   comment: "M2.5 3.5h11v7.5h-6l-3 2.5v-2.5h-2z",
+  copy: "M6 5.5h7.5V14H6zM10.5 5.5V2.5H3V11h3",
   up: "M8 13V3M4 7l4-4 4 4",
   external: "M6.5 3.5h-3v9h9v-3M9 3h4v4M13 3L7.5 8.5",
   fold: "M5 2.5l3 3 3-3M5 13.5l3-3 3 3M2 8h12",

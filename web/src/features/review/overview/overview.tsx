@@ -4,14 +4,13 @@ import {
   Age,
   Avatar,
   CodeName,
+  copyText,
   Fact,
   FactFold,
   Label,
   Markdown,
   type Status,
   StatusIcon,
-  toast,
-  toastError,
 } from "~/ui";
 import type { Navigator } from "../navigator";
 import type { ReviewStore } from "../store";
@@ -65,13 +64,7 @@ export function Overview(props: Props) {
 }
 
 function Branch(props: { name: string }) {
-  return (
-    <CodeName
-      text={props.name}
-      hint="Copy the name"
-      onClick={() => navigator.clipboard.writeText(props.name).then(() => toast("Copied."), toastError)}
-    />
-  );
+  return <CodeName text={props.name} hint="Copy the name" onClick={() => copyText(props.name)} />;
 }
 
 function Heading(props: { pull: PullRequest }) {

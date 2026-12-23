@@ -2,7 +2,7 @@
   overflow: hidden;
   padding: 3px 0;
   background: var(--bg);
-  font-size: 12.5px;
+  font-size: var(--size-code);
 
   --line-height: 19px;
   --sign: 16px;

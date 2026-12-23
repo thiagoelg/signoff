@@ -4,7 +4,6 @@
   flex: 1 0 206px;
   flex-direction: column;
   min-width: 0;
-  max-width: 440px;
   min-height: 0;
   border: 1px solid var(--edge);
   border-radius: var(--radius-panel);
@@ -56,13 +55,13 @@
 
 .head h2 {
   color: var(--soft);
-  font-size: 12px;
+  font-size: var(--size-small);
   font-weight: 600;
 }
 
 .first .head h2 {
   color: var(--ink);
-  font-size: 14px;
+  font-size: var(--size-large);
   font-weight: 700;
 }
 
@@ -92,7 +91,7 @@
 .note {
   padding: 8px 9px;
   color: var(--soft);
-  font-size: 12px;
+  font-size: var(--size-small);
   line-height: 18px;
 }
 

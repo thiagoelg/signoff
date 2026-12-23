@@ -1,7 +1,7 @@
 import type { CodeQuery } from "~/api";
 import type { DiffRow, DiffView } from "~/diff";
 import type { Point, Word } from "~/text";
-import { type MenuItem, toast, toastError } from "~/ui";
+import { copyText, type MenuItem } from "~/ui";
 import type { Navigator } from "../navigator";
 import type { ReviewStore } from "../store";
 
@@ -16,10 +16,6 @@ interface Context {
 }
 
 type Items = (MenuItem | null)[];
-
-function copy(text: string, what: string): void {
-  navigator.clipboard.writeText(text).then(() => toast(`${what} copied.`), toastError);
-}
 
 /** The context menus of files and lines. */
 export function createMenus({ store, view, nav, query, compose, commentOnFile, toggleViewed }: Context) {
@@ -36,7 +32,7 @@ export function createMenus({ store, view, nav, query, compose, commentOnFile, t
   const copyLink = () => {
     const link = permalink();
     if (link) {
-      copy(link, "Link");
+      copyText(link, "Link");
     }
   };
   const viewedLabel = (path: string) => (store.viewed().has(path) ? "Mark as not viewed" : "Mark as viewed");
@@ -44,7 +40,7 @@ export function createMenus({ store, view, nav, query, compose, commentOnFile, t
   const file = (path: string): Items => [
     { label: "Open the whole file", run: () => nav.openCode(path, 1) },
     { label: "Comment on the file", run: () => commentOnFile(path) },
-    { label: "Copy path", run: () => copy(path, "Path") },
+    { label: "Copy path", run: () => copyText(path, "Path") },
     { label: viewedLabel(path), run: () => toggleViewed(path) },
   ];
 
@@ -66,14 +62,14 @@ export function createMenus({ store, view, nav, query, compose, commentOnFile, t
         run: () => nav.openCode(path, target?.side === "RIGHT" ? target.line : 1),
       },
       null,
-      { label: "Copy", keys: "mod+c", disabled: !selected, run: () => copy(view.selectedText(), "Text") },
+      { label: "Copy", keys: "mod+c", disabled: !selected, run: () => copyText(view.selectedText(), "Text") },
       {
         label: "Copy without removed lines",
         disabled: !selected,
-        run: () => copy(view.selectedNewText(), "Text"),
+        run: () => copyText(view.selectedNewText(), "Text"),
       },
       { label: "Copy link to this line", keys: "y", disabled: !target, run: copyLink },
-      { label: "Copy path", run: () => copy(path, "Path") },
+      { label: "Copy path", run: () => copyText(path, "Path") },
       null,
       { label: viewedLabel(path), keys: "v", run: () => toggleViewed(path, true) },
       { label: "Fold the file", keys: "z", run: () => view.setCollapsed(path, true) },

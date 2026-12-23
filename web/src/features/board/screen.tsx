@@ -16,13 +16,13 @@ import {
   Banner,
   BusyLine,
   Button,
+  copyText,
   Empty,
   IconButton,
   Kbd,
   type MenuItem,
   openMenu,
   SearchField,
-  toast,
   toastError,
 } from "~/ui";
 import { ColumnView } from "./column";
@@ -231,7 +231,6 @@ export function BoardScreen() {
   };
   const pickScope = (kind: ScopeKind) => () => setOverlay({ type: "scope", kind });
 
-  const copy = (text: string) => navigator.clipboard.writeText(text).then(() => toast("Copied."), toastError);
   const moveItems = (key: string): MenuItem[] => {
     const pull = pullOf(key);
     const from = columnOf(key)?.id;
@@ -260,8 +259,8 @@ export function BoardScreen() {
               keys: "g h",
               run: () => void window.open(pull.url, "_blank", "noopener"),
             },
-            { label: "Copy link", keys: "y", run: () => void copy(pull.url) },
-            { label: "Copy branch name", run: () => void copy(pull.headRef) },
+            { label: "Copy link", keys: "y", run: () => void copyText(pull.url) },
+            { label: "Copy branch name", run: () => void copyText(pull.headRef) },
             {
               label: `Only show ${pull.owner}/${pull.repo}`,
               run: () => setScope(partOf(cardKey(pull), "repository")),
@@ -473,7 +472,7 @@ export function BoardScreen() {
       run: () => {
         const pull = currentPull();
         if (pull) {
-          void copy(pull.url);
+          void copyText(pull.url);
         }
       },
     },

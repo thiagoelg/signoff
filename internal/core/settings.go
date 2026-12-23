@@ -16,7 +16,7 @@ type Settings struct {
 
 func DefaultSettings() Settings {
 	return Settings{
-		Theme: "system", Layout: "split", FontSize: 13, TabSize: 4, TreeWidth: 280, PanelWidth: 520,
+		Theme: "system", Layout: "split", FontSize: 14, TabSize: 4, TreeWidth: 280, PanelWidth: 520,
 		Columns:       DefaultColumns(),
 		FollowedRepos: []string{},
 		TrustedRepos:  []string{},

@@ -6,13 +6,13 @@
 }
 
 .key {
-  min-width: 15px;
-  height: 15px;
+  min-width: 16px;
+  height: 16px;
   padding: 0 4px;
   border-radius: var(--radius-small);
   box-shadow: inset 0 0 0 1px var(--key-edge, var(--control));
   color: var(--key-ink, var(--soft));
-  font: 500 10.5px / 15px var(--sans);
+  font: 500 var(--size-tiny) / 16px var(--sans);
   letter-spacing: 0;
   text-align: center;
 }

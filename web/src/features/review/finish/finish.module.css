@@ -18,7 +18,7 @@
 
 .count {
   margin-bottom: 4px;
-  font-size: 13px;
+  font-size: var(--size);
 }
 
 .draft {

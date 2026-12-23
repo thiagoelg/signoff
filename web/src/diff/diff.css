@@ -109,7 +109,7 @@
 .surface-content > .widget {
   z-index: 1;
   cursor: default;
-  font: 13px / 20px var(--sans);
+  font: var(--size) / 20px var(--sans);
   user-select: text;
 }
 

@@ -10,7 +10,7 @@
 }
 
 .text.code {
-  font: 13px / 20px var(--code-font, var(--mono));
+  font: var(--size) / 20px var(--code-font, var(--mono));
   letter-spacing: 0;
 }
 

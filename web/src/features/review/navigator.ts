@@ -192,6 +192,7 @@ export function createNavigator(store: ReviewStore, diff: DiffAccess) {
     setPage,
     /** Shows the diff, at the place where the user left it. */
     showFiles: enterDiff,
+    switchPage: () => (page() === "files" ? setPage("overview") : enterDiff()),
     showRange: (range: Range) => {
       remember();
       enterDiff();

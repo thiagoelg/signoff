@@ -6,6 +6,7 @@ import {
   Avatar,
   Button,
   Composer,
+  copyText,
   IconButton,
   Markdown,
   type MenuItem,
@@ -78,8 +79,8 @@ export function CommentView(props: Props) {
       : [];
     openMenu({ x: e.clientX, y: e.clientY }, [
       ...own,
-      { label: "Copy text", run: () => navigator.clipboard.writeText(c.body) },
-      { label: "Copy link", run: () => navigator.clipboard.writeText(c.url) },
+      { label: "Copy text", run: () => copyText(c.body, "Text") },
+      { label: "Copy link", run: () => copyText(c.url, "Link") },
       { label: "Open on GitHub", run: () => window.open(c.url, "_blank", "noopener") },
     ]);
   };

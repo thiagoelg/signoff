@@ -449,12 +449,13 @@ function Screen(props: { pull: PRRef; metrics: Metrics }) {
         <Panel label="Pull request" fill>
           <TabBar
             label="Pages"
+            nextKey="o"
+            onNext={nav.switchPage}
             tabs={
               <>
                 <Tab
                   active={nav.page() === "overview"}
                   count={talkCount()}
-                  keys="o"
                   onClick={() => nav.setPage("overview")}
                 >
                   Overview
@@ -462,7 +463,6 @@ function Screen(props: { pull: PRRef; metrics: Metrics }) {
                 <Tab
                   active={nav.page() === "files"}
                   count={store.diff()?.files.length}
-                  keys="o"
                   onClick={nav.showFiles}
                 >
                   Files

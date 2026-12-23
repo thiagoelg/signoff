@@ -24,7 +24,7 @@
   height: 18px;
   border-radius: var(--radius-small);
   color: var(--soft);
-  font: 500 12px / 18px var(--mono);
+  font: 500 var(--size-code) / 18px var(--mono);
   text-align: center;
 }
 

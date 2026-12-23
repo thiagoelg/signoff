@@ -3,7 +3,7 @@ import type { FileText } from "~/api";
 import { type CodeRow, CodeView } from "~/code";
 import { currentSettings } from "~/state";
 import { type Metrics, type Point, qualifierOf, type Word } from "~/text";
-import { IconButton, Link, type MenuItem, openMenu, Panel, PanelHead, Tag, toastError } from "~/ui";
+import { copyText, IconButton, Link, type MenuItem, openMenu, Panel, PanelHead, Tag, toastError } from "~/ui";
 import type { Navigator } from "../navigator";
 import type { ReviewStore } from "../store";
 import s from "./code-panel.module.css";
@@ -80,10 +80,10 @@ export function CodePanel(props: Props) {
         label: "Copy",
         keys: "mod+c",
         disabled: !view.hasSelection(),
-        run: () => navigator.clipboard.writeText(view.selectedText()),
+        run: () => copyText(view.selectedText()),
       },
-      { label: "Copy link to this line", run: () => navigator.clipboard.writeText(url) },
-      { label: "Copy path", run: () => navigator.clipboard.writeText(path) },
+      { label: "Copy link to this line", run: () => copyText(url, "Link") },
+      { label: "Copy path", run: () => copyText(path, "Path") },
       null,
       {
         label: "Go to definition",

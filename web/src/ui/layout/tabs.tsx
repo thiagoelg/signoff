@@ -1,15 +1,25 @@
 import { type JSX, Show } from "solid-js";
-import { Kbd } from "../action/kbd";
+import { KeyButton } from "../action/button";
 import { Count } from "../display/badge";
 import s from "./tabs.module.css";
 
-/** A bar with tabs on the left. `end` holds what belongs to the open tab. */
-export function TabBar(props: { label: string; tabs: JSX.Element; end?: JSX.Element }) {
+interface TabBarProps {
+  label: string;
+  tabs: JSX.Element;
+  /** The shortcut that opens the next tab. */
+  nextKey: string;
+  onNext: () => void;
+  /** Goes to the right, for what belongs to the open tab. */
+  end?: JSX.Element;
+}
+
+export function TabBar(props: TabBarProps) {
   return (
     <div class={s.bar}>
       <div class={s.tabs} role="tablist" aria-label={props.label}>
         {props.tabs}
       </div>
+      <KeyButton keys={props.nextKey} label="Next tab" onClick={props.onNext} />
       <span class="spacer" />
       {props.end}
     </div>
@@ -19,8 +29,6 @@ export function TabBar(props: { label: string; tabs: JSX.Element; end?: JSX.Elem
 interface TabProps {
   active: boolean;
   count?: number;
-  /** The shortcut that opens the tab. It is hidden while the tab is open. */
-  keys?: string;
   onClick: () => void;
   children: JSX.Element;
 }
@@ -36,7 +44,6 @@ export function Tab(props: TabProps) {
     >
       {props.children}
       <Show when={props.count}>{(n) => <Count value={n()} />}</Show>
-      <Show when={!props.active && props.keys}>{(keys) => <Kbd keys={keys()} />}</Show>
     </button>
   );
 }

@@ -3,8 +3,13 @@
 :root {
   --sans: "Inter Variable", system-ui, sans-serif;
   --mono: "JetBrains Mono Variable", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
-  --size-small: 11.5px;
-  --size-code: 12px;
+  --size-tiny: 11.5px;
+  --size-small: 12.5px;
+  --size-code: 13px;
+  --size: 14px;
+  --size-large: 15px;
+  --size-heading: 17px;
+  --size-title: 23px;
   --radius-small: 3px;
   --radius: 4px;
   --radius-panel: 6px;
@@ -38,8 +43,8 @@
   /* States. The -text variants are readable at any size. */
   --ok: #3ddc84;
   --ok-text: #74e8a8;
-  --bad: #ff5c6c;
-  --bad-text: #ff9aa4;
+  --bad: #ff5a4f;
+  --bad-text: #ff9d94;
   --new: #5b9dff;
   --new-text: #a3c8ff;
   --on-state: #000000;
@@ -47,9 +52,9 @@
   --add: #0c2417;
   --add-word: #175734;
   --add-aimed: #114029;
-  --del: #2c1115;
-  --del-word: #741f2b;
-  --del-aimed: #4d1a22;
+  --del: #2f1210;
+  --del-word: #7d2620;
+  --del-aimed: #4f1c18;
   --moved: #101c30;
   --moved-word: #24457a;
   --context-aimed: #262626;
@@ -93,8 +98,8 @@
 
   --ok: #0b7a43;
   --ok-text: #04542c;
-  --bad: #d11a2a;
-  --bad-text: #97101c;
+  --bad: #cf2217;
+  --bad-text: #93160e;
   --new: #0a5cff;
   --new-text: #0a3fae;
   --on-state: #ffffff;
@@ -102,9 +107,9 @@
   --add: #e6f6ec;
   --add-word: #9fe0ba;
   --add-aimed: #cdf0db;
-  --del: #fdebec;
-  --del-word: #fab6ba;
-  --del-aimed: #fbd5d8;
+  --del: #ffebe8;
+  --del-word: #ffb9b0;
+  --del-aimed: #ffd6d0;
   --moved: #eaf1ff;
   --moved-word: #b9d0ff;
   --context-aimed: #ececec;

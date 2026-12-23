@@ -26,7 +26,7 @@
   padding: 0 6px 0 4px;
   border-radius: var(--radius);
   color: var(--ink);
-  font-size: 14px;
+  font-size: var(--size-large);
   font-weight: 650;
 }
 

@@ -1,5 +1,4 @@
 .markdown {
-  max-width: 80ch;
   overflow-wrap: anywhere;
 }
 
@@ -23,7 +22,7 @@
 .markdown :is(h1, h2, h3, h4) {
   margin: 12px 0 4px;
   color: var(--ink);
-  font-size: 14px;
+  font-size: var(--size-large);
   font-weight: 650;
 }
 
