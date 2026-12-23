@@ -1,0 +1,49 @@
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.choices {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+}
+
+.verdict {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.count {
+  margin-bottom: 4px;
+  font-size: 13px;
+}
+
+.draft {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  height: 26px;
+}
+
+.open {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+  height: 100%;
+  padding: 0 6px;
+  border-radius: var(--radius-small);
+}
+
+.open code {
+  color: var(--ink);
+}
+
+.open:hover {
+  background: var(--hover);
+  color: var(--ink);
+}

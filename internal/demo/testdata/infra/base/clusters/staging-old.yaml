@@ -1,0 +1,7 @@
+apiVersion: kite.example/v1
+kind: Cluster
+metadata:
+  name: staging-old
+spec:
+  nodes: 6
+  region: eu-west-1

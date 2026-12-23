@@ -1,0 +1,59 @@
+.comment {
+  display: flex;
+  gap: 7px;
+  min-width: 0;
+}
+
+.comment > :first-child:not(.main) {
+  margin-top: 2px;
+}
+
+.main {
+  flex: 1;
+  min-width: 0;
+}
+
+.first {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  min-height: 20px;
+}
+
+.first > time {
+  line-height: 20px;
+}
+
+.lead {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.name {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--ink);
+}
+
+.more {
+  opacity: 0;
+}
+
+.comment:hover .more,
+.more:focus-within {
+  opacity: 1;
+}
+
+.plain {
+  white-space: pre-wrap;
+}
+
+.confirm {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 6px;
+  color: var(--ink);
+}

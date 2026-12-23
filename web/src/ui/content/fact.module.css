@@ -1,0 +1,46 @@
+.fact {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  width: 100%;
+  min-height: 25px;
+  padding: 2px 0;
+}
+
+.fact > svg:first-child {
+  align-self: flex-start;
+  margin-top: 3px;
+}
+
+.title {
+  flex: none;
+  max-width: 60%;
+  overflow: hidden;
+  color: var(--ink);
+  font-weight: 600;
+  text-overflow: ellipsis;
+}
+
+.detail {
+  flex: 1;
+  min-width: 0;
+  color: var(--soft);
+  overflow-wrap: anywhere;
+}
+
+.quiet .title {
+  color: var(--soft);
+  font-weight: 400;
+}
+
+.fold:hover > span {
+  color: var(--ink);
+}
+
+.fold > svg:last-child {
+  align-self: center;
+}
+
+.fold[aria-expanded="true"] > svg:last-child {
+  transform: rotate(180deg);
+}

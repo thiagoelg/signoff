@@ -1,0 +1,17 @@
+groups:
+  - name: stations
+    rules:
+      - alert: BatteryLow
+        expr: station_battery_volts < 3.3
+        for: 1h
+        labels:
+          severity: ticket
+        annotations:
+          summary: "The battery of {{ $labels.station }} is almost empty"
+      - alert: StationSilent
+        expr: time() - station_last_report_seconds > 900
+        for: 5m
+        labels:
+          severity: page
+        annotations:
+          summary: "{{ $labels.station }} has not reported for 15 minutes"

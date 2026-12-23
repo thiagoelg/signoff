@@ -1,0 +1,29 @@
+.groups {
+  columns: 3 260px;
+  column-gap: 28px;
+}
+
+.groups section {
+  margin-bottom: 14px;
+}
+
+.groups h3 {
+  margin-bottom: 3px;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 24px;
+  border-bottom: 1px solid var(--line);
+  break-inside: avoid;
+}
+
+.keys {
+  display: flex;
+  flex: none;
+  gap: 8px;
+  color: var(--soft);
+}

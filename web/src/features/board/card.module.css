@@ -1,0 +1,111 @@
+.card {
+  position: relative;
+  display: block;
+  width: 100%;
+  padding: 5px 9px 6px;
+  border-bottom: 1px solid var(--line);
+  color: var(--soft);
+  font-size: var(--size-small);
+  line-height: 16px;
+  outline: none;
+  content-visibility: auto;
+  contain-intrinsic-size: auto 62px;
+}
+
+.card:hover {
+  background: var(--raised);
+}
+
+.card.active {
+  z-index: 0;
+  border-bottom-color: transparent;
+  background: none;
+}
+
+.card.active::after {
+  position: absolute;
+  z-index: -1;
+  inset: 3px 3px 2px;
+  border-radius: var(--radius);
+  background: var(--hover);
+  box-shadow: var(--ring-raised);
+  content: "";
+}
+
+.card.dragged {
+  opacity: 0.4;
+}
+
+.dropBefore::before {
+  position: absolute;
+  z-index: 1;
+  top: 0;
+  right: 4px;
+  left: 4px;
+  height: 3px;
+  border-radius: 2px;
+  background: var(--accent);
+  content: "";
+}
+
+.title {
+  display: block;
+  margin: 1px 0;
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 17px;
+  overflow-wrap: anywhere;
+  text-wrap: pretty;
+}
+
+.done .title {
+  color: var(--soft);
+  font-weight: 500;
+}
+
+.states {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 9px;
+}
+
+.line {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.repo {
+  min-width: 0;
+  color: var(--text);
+  font-weight: 500;
+}
+
+.corner {
+  display: grid;
+  flex: none;
+  align-items: center;
+  justify-items: end;
+}
+
+.corner > * {
+  grid-area: 1 / 1;
+}
+
+.corner > button {
+  margin: -2px -3px;
+}
+
+.card:not(:hover) .corner > button:not(:focus-visible),
+.card:hover .corner > time,
+.corner:focus-within > time {
+  opacity: 0;
+}
+
+.comments {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 3px;
+}

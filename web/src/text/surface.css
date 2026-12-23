@@ -1,0 +1,211 @@
+/* The views build these elements themselves and render code as strings of HTML,
+   so the class names here are not scoped to a component. */
+
+.surface {
+  position: relative;
+  height: 100%;
+  overflow: hidden auto;
+  /* The view keeps the scroll position itself. */
+  overflow-anchor: none;
+  overscroll-behavior: contain;
+  outline: none;
+}
+
+.surface-content {
+  position: relative;
+  contain: layout style;
+  cursor: text;
+  user-select: none;
+}
+
+.can-follow .surface-content {
+  cursor: pointer;
+}
+
+.surface-content > .row {
+  position: absolute;
+  right: 0;
+  left: 0;
+  display: block;
+  contain: layout style;
+}
+
+/* The view computes line breaks from the number of characters, so the browser
+   has to break lines at exactly the same places. */
+.code {
+  position: relative;
+  z-index: 1;
+  flex: 1;
+  min-width: 0;
+  padding-right: 8px;
+  color: var(--ink);
+  font-family: var(--code-font);
+  font-variant-ligatures: none;
+  letter-spacing: 0;
+  line-height: var(--line-height);
+  line-break: anywhere;
+  overflow-wrap: anywhere;
+  white-space: break-spaces;
+}
+
+.code i {
+  display: inline-block;
+  overflow: hidden;
+  height: var(--line-height);
+  font-style: normal;
+  vertical-align: top;
+}
+
+.code .c1 {
+  width: var(--char);
+}
+
+.code .c2 {
+  width: calc(2 * var(--char));
+}
+
+.code .invisible {
+  display: inline-block;
+  width: var(--char);
+  border-radius: 2px;
+  background: var(--bad);
+  color: var(--on-state);
+}
+
+.code .cut {
+  color: var(--soft);
+}
+
+.half {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  display: flex;
+}
+
+.num {
+  flex: none;
+  padding-right: 7px;
+  color: var(--soft);
+  font: 0.86em / var(--line-height) var(--code-font);
+  letter-spacing: 0;
+  text-align: right;
+}
+
+.sign {
+  flex: none;
+  width: var(--sign);
+  font: 700 1em / var(--line-height) var(--code-font);
+  text-align: center;
+}
+
+.add {
+  --word-mark: var(--add-word);
+
+  background: var(--add);
+}
+
+.add > .sign {
+  color: var(--ok-text);
+}
+
+.del {
+  --word-mark: var(--del-word);
+
+  background: var(--del);
+}
+
+.del > .sign {
+  color: var(--bad-text);
+}
+
+.moved {
+  --word-mark: var(--moved-word);
+
+  background: var(--moved);
+}
+
+.moved > .sign {
+  color: var(--new-text);
+  cursor: pointer;
+}
+
+.code .w {
+  border-radius: 2px;
+  background: var(--word-mark);
+}
+
+.t1,
+.t4,
+.t7 {
+  color: var(--code-keyword);
+}
+
+.t2 {
+  color: var(--code-string);
+}
+
+.t3 {
+  color: var(--soft);
+  font-style: italic;
+}
+
+.t6,
+.t8 {
+  color: var(--code-type);
+}
+
+.t9 {
+  color: var(--ok-text);
+}
+
+.t10 {
+  color: var(--bad-text);
+}
+
+/* Lies between the background of the line and its text. */
+.marks {
+  position: absolute;
+  z-index: 0;
+  inset: 0;
+  pointer-events: none;
+}
+
+.marks > div {
+  position: absolute;
+  border-radius: 2px;
+}
+
+.marks > .word {
+  background: var(--same-word);
+}
+
+.marks > .match {
+  background: var(--match);
+}
+
+.marks > .match.current {
+  outline: 2px solid var(--ink);
+}
+
+.marks > .selected {
+  border-radius: 0;
+  background: var(--selection);
+}
+
+.cursor-mark {
+  position: absolute;
+  z-index: 1;
+  right: 2px;
+  left: 2px;
+  border-radius: 1px;
+  box-shadow: var(--ring);
+  pointer-events: none;
+}
+
+.caret-word {
+  position: absolute;
+  border-bottom: 1.5px solid var(--ink);
+}

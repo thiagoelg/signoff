@@ -1,0 +1,6 @@
+/signoff
+/signoff.exe
+/release/
+/web/node_modules/
+/web/dist/*
+!/web/dist/placeholder.html

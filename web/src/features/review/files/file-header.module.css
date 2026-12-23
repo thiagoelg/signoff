@@ -1,0 +1,29 @@
+.header {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  height: 100%;
+  padding: 0 8px 0 5px;
+  font: 13px / 20px var(--sans);
+}
+
+.name {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+  height: 22px;
+  padding: 0 4px;
+  border-radius: var(--radius);
+  font-family: var(--code-font);
+  font-size: 12.5px;
+  letter-spacing: 0;
+}
+
+.name strong {
+  font-weight: 700;
+}
+
+.name:hover {
+  background: var(--hover);
+}

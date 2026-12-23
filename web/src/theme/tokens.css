@@ -1,0 +1,128 @@
+/* Every color, shadow, corner and font of the interface. Components use only these. */
+
+:root {
+  --sans: "Inter Variable", system-ui, sans-serif;
+  --mono: "JetBrains Mono Variable", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  --size-small: 11.5px;
+  --size-code: 12px;
+  --radius-small: 3px;
+  --radius: 4px;
+  --radius-panel: 6px;
+  --gap: 4px;
+  --accent: #ff6b00;
+  --ring: 0 0 0 1.5px var(--accent);
+}
+
+:root,
+:root[data-theme="dark"] {
+  color-scheme: dark;
+
+  /* Surfaces, from the window behind the panels to what floats above them. */
+  --frame: #161616;
+  --side: #050505;
+  --bg: #0b0b0b;
+  --raised: #171717;
+  --hover: #1c1c1c;
+  --field: #0b0b0b;
+  --button: #1e1e1e;
+
+  /* Lines: inside a panel, around a panel, around a control. */
+  --line: #232323;
+  --edge: #2e2e2e;
+  --control: #454545;
+
+  --ink: #ffffff;
+  --text: #d6d6d6;
+  --soft: #b4b4b4;
+
+  /* States. The -text variants are readable at any size. */
+  --ok: #3ddc84;
+  --ok-text: #74e8a8;
+  --bad: #ff5c6c;
+  --bad-text: #ff9aa4;
+  --new: #5b9dff;
+  --new-text: #a3c8ff;
+  --on-state: #000000;
+
+  --add: #0c2417;
+  --add-word: #175734;
+  --add-aimed: #114029;
+  --del: #2c1115;
+  --del-word: #741f2b;
+  --del-aimed: #4d1a22;
+  --moved: #101c30;
+  --moved-word: #24457a;
+  --context-aimed: #262626;
+  --gap-row: #131313;
+  --no-line: #080808;
+
+  --code-keyword: #9cc4ff;
+  --code-string: #7fdcd3;
+  --code-type: #bcd6ff;
+
+  --selection: #2f5da8aa;
+  --match: #ffe60045;
+  --same-word: #ffffff24;
+
+  --ring-raised: 0 0 0 1.5px var(--accent), 0 0 12px rgb(255 107 0 / 17%);
+  --glow: 0 0 8px rgb(255 107 0 / 60%);
+  --glow-main: 0 0 10px rgb(255 107 0 / 26%);
+  --float: 0 0 0 1px #3a3a3a, 0 6px 18px -4px rgb(0 0 0 / 80%);
+  --panel-shadow: none;
+  --backdrop: rgb(0 0 0 / 60%);
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+
+  --frame: #e9e9e9;
+  --side: #f7f7f7;
+  --bg: #ffffff;
+  --raised: #ffffff;
+  --hover: #ececec;
+  --field: #ffffff;
+  --button: #ffffff;
+
+  --line: #e2e2e2;
+  --edge: #cfcfcf;
+  --control: #b4b4b4;
+
+  --ink: #000000;
+  --text: #2b2b2b;
+  --soft: #494949;
+
+  --ok: #0b7a43;
+  --ok-text: #04542c;
+  --bad: #d11a2a;
+  --bad-text: #97101c;
+  --new: #0a5cff;
+  --new-text: #0a3fae;
+  --on-state: #ffffff;
+
+  --add: #e6f6ec;
+  --add-word: #9fe0ba;
+  --add-aimed: #cdf0db;
+  --del: #fdebec;
+  --del-word: #fab6ba;
+  --del-aimed: #fbd5d8;
+  --moved: #eaf1ff;
+  --moved-word: #b9d0ff;
+  --context-aimed: #ececec;
+  --gap-row: #f4f4f4;
+  --no-line: #fafafa;
+
+  --code-keyword: #0a3fae;
+  --code-string: #0b5552;
+  --code-type: #1b3f7d;
+
+  --selection: #a9c8ff99;
+  --match: #ffe60080;
+  --same-word: #0000001a;
+
+  --ring-raised: 0 0 0 1.5px var(--accent), 0 3px 10px -2px rgb(160 60 0 / 22%);
+  --glow: 0 0 6px rgb(255 107 0 / 45%);
+  --glow-main: 0 0 7px rgb(255 107 0 / 22%);
+  --float: 0 0 0 1px #d4d4d4, 0 4px 14px -3px rgb(0 0 0 / 14%);
+  --panel-shadow: 0 1px 2px rgb(0 0 0 / 5%);
+  --backdrop: rgb(0 0 0 / 30%);
+}

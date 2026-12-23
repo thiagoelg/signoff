@@ -1,0 +1,68 @@
+.screen {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.panels {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  padding: 0 var(--gap);
+}
+
+.sidebar {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: var(--gap);
+  min-height: 0;
+}
+
+.pages {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+}
+
+.page {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+/* A hidden page keeps its size, so that it is ready and scrolled to the same place when it comes back. */
+.away {
+  visibility: hidden;
+}
+
+.diff {
+  flex: 1;
+  min-height: 0;
+}
+
+.cover {
+  position: absolute;
+  inset: 0;
+  background: var(--bg);
+}
+
+.loading {
+  position: absolute;
+  top: 40%;
+  right: 0;
+  left: 0;
+  color: var(--soft);
+  text-align: center;
+}
+
+.range {
+  display: flex;
+  min-width: 0;
+  max-width: 320px;
+  padding-left: 12px;
+  color: var(--new-text);
+  font-weight: 500;
+}

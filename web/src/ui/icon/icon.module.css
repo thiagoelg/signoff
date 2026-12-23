@@ -1,0 +1,52 @@
+.icon {
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.7;
+}
+
+.status {
+  flex: none;
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.8;
+}
+
+.ok {
+  stroke: var(--ok);
+  stroke-width: 2;
+}
+
+.quiet {
+  stroke: var(--soft);
+}
+
+.badShape {
+  fill: var(--bad);
+}
+
+.onBad {
+  stroke: var(--on-state);
+}
+
+.newShape {
+  fill: var(--new);
+}
+
+.logo {
+  flex: none;
+  overflow: visible;
+  fill: none;
+}
+
+.tick {
+  stroke: var(--ink);
+  stroke-width: 9.5;
+}
+
+.commit {
+  fill: var(--accent);
+}

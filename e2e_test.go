@@ -1,0 +1,299 @@
+package main
+
+import (
+	"bytes"
+	"encoding/json"
+	"fmt"
+	"io"
+	"net/http"
+	"net/http/httptest"
+	"net/url"
+	"os"
+	"slices"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/thiagoelg/signoff/internal/core"
+	"github.com/thiagoelg/signoff/internal/demo"
+	"github.com/thiagoelg/signoff/internal/ghauth"
+	"github.com/thiagoelg/signoff/internal/server"
+	"github.com/thiagoelg/signoff/web"
+)
+
+const token = "secret"
+
+type client struct {
+	t    *testing.T
+	url  string
+	hub  *demo.Hub
+	pull string
+}
+
+func startStack(t *testing.T, readOnly bool) *client {
+	t.Helper()
+	hub, err := demo.Start(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(hub.Close)
+	enterprise, err := demo.StartEnterprise(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(enterprise.Close)
+	hosts, _ := json.Marshal([]*ghauth.Host{hub.Host(), enterprise.Host()})
+	file := t.TempDir() + "/hosts.json"
+	if err := os.WriteFile(file, hosts, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv(ghauth.HostsFileEnv, file)
+	dir := t.TempDir()
+	b, err := build(options{readOnly: readOnly}, dir+"/data", dir+"/cache")
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(b.close)
+	srv := httptest.NewServer(server.New(b.app, token, web.Files()))
+	t.Cleanup(srv.Close)
+	return &client{t: t, url: srv.URL, hub: hub, pull: "/api/pulls/" + demo.HostName + "/kite/kite/1"}
+}
+
+func (c *client) do(method, path string, body, out any) int {
+	c.t.Helper()
+	payload, _ := json.Marshal(body)
+	req, _ := http.NewRequest(method, c.url+path, bytes.NewReader(payload))
+	req.Header.Set("Authorization", "Bearer "+token)
+	req.Header.Set("X-Signoff", "1")
+	res, err := http.DefaultClient.Do(req)
+	if err != nil {
+		c.t.Fatal(err)
+	}
+	defer res.Body.Close()
+	data, _ := io.ReadAll(res.Body)
+	if out != nil && res.StatusCode == http.StatusOK {
+		if err := json.Unmarshal(data, out); err != nil {
+			c.t.Fatalf("%s: %v", path, err)
+		}
+	}
+	if res.StatusCode >= 400 {
+		c.t.Logf("%s %s: %d %s", method, path, res.StatusCode, data)
+	}
+	return res.StatusCode
+}
+
+func (c *client) must(method, path string, body, out any) {
+	c.t.Helper()
+	if status := c.do(method, path, body, out); status >= 300 {
+		c.t.Fatalf("%s %s: status %d", method, path, status)
+	}
+}
+
+func TestReviewFlow(t *testing.T) {
+	c := startStack(t, false)
+	var board core.Board
+	c.must("GET", "/api/board/"+demo.HostName, nil, &board)
+	if len(board.Columns[0].Found) != 4 || !board.Columns[0].Found[0].ChangedSinceMyReview {
+		t.Fatalf("board: %+v", board.Columns[0])
+	}
+	if merged := board.Columns[5]; len(merged.Found) != 2 || merged.Found[0].MergedAt == nil {
+		t.Errorf("only the last days must show: %+v", merged)
+	}
+	var diff core.Diff
+	c.must("GET", c.pull+"/diff", nil, &diff)
+	if len(diff.Files) != 8 {
+		t.Fatalf("got %d files", len(diff.Files))
+	}
+
+	draft := core.Draft{Path: "api/backoff.go", Line: 14, StartLine: 10, Side: core.SideRight, StartSide: core.SideRight, Body: "Please test this."}
+	c.must("PUT", c.pull+"/drafts", draft, &draft)
+	second := core.Draft{Path: "api/client.go", Line: 13, Side: core.SideLeft, Body: "Why lower?"}
+	c.must("PUT", c.pull+"/drafts", second, &second)
+	whole := core.Draft{Path: "docs/usage.md", FileLevel: true, Body: "Thanks for the docs."}
+	c.must("PUT", c.pull+"/drafts", whole, &whole)
+	if n := len(c.hub.Calls); n != 0 {
+		t.Fatalf("drafts must stay local, but GitHub got %v", c.hub.Calls)
+	}
+
+	sub := core.Submission{Event: core.ReviewEventRequestChanges, Body: "A few questions.", SHA: diff.To, Drafts: []core.Draft{draft, second, whole}}
+	c.must("POST", c.pull+"/submit", sub, nil)
+	if want := []string{"AddReview", "AddThread", "SubmitReview"}; !slices.Equal(c.hub.Calls, want) {
+		t.Errorf("calls: %v", c.hub.Calls)
+	}
+	var conv core.Conversation
+	c.must("GET", c.pull+"/conversation", nil, &conv)
+	if len(conv.Threads) != 6 || conv.Reviews[len(conv.Reviews)-1].State != "CHANGES_REQUESTED" {
+		t.Errorf("conversation: %d threads, reviews %+v", len(conv.Threads), conv.Reviews)
+	}
+	if got := conv.Threads[3]; got.StartLine != 10 || got.Line != 14 || got.Comments[0].Pending || got.ReviewID != conv.Reviews[len(conv.Reviews)-1].ID {
+		t.Errorf("thread: %+v", got)
+	}
+	var left core.ReviewDraft
+	c.must("GET", c.pull+"/drafts", nil, &left)
+	if len(left.Drafts) != 0 {
+		t.Errorf("drafts left: %+v", left)
+	}
+}
+
+func TestRejectedReviewKeepsDrafts(t *testing.T) {
+	c := startStack(t, false)
+	bad := core.Draft{Path: "api/client.go", Line: 9999, Side: core.SideRight, Body: "x"}
+	c.must("PUT", c.pull+"/drafts", bad, &bad)
+	if status := c.do("POST", c.pull+"/submit", core.Submission{Event: core.ReviewEventComment, Drafts: []core.Draft{bad}}, nil); status < 400 {
+		t.Fatalf("status %d", status)
+	}
+	var left core.ReviewDraft
+	c.must("GET", c.pull+"/drafts", nil, &left)
+	if len(left.Drafts) != 1 {
+		t.Error("the draft was lost")
+	}
+	if c.do("POST", c.pull+"/submit", core.Submission{Event: core.ReviewEventApprove}, nil) >= 300 {
+		t.Error("the failed review must not block the next one")
+	}
+}
+
+func TestReadOnlySendsNothing(t *testing.T) {
+	c := startStack(t, true)
+	for _, call := range []struct {
+		method, path string
+		body         any
+	}{
+		{"POST", "/submit", core.Submission{Event: core.ReviewEventApprove}},
+		{"POST", "/comment-now", map[string]any{"draft": core.Draft{Path: "api/client.go", Line: 13, Side: core.SideRight, Body: "x"}}},
+		{"POST", "/comments", map[string]any{"body": "x"}},
+		{"POST", "/reply", map[string]any{"id": 1002, "body": "x"}},
+		{"PATCH", "/comments", map[string]any{"id": 1002, "onCode": true, "body": "x"}},
+		{"DELETE", "/comments", map[string]any{"id": 1002, "onCode": true}},
+		{"PUT", "/resolve", map[string]any{"id": "T_1", "resolved": true}},
+		{"POST", "/merge", map[string]any{"method": "squash"}},
+		{"PUT", "/state", map[string]any{"open": false}},
+		{"PUT", "/state", map[string]any{"id": "PR_1", "draft": true}},
+	} {
+		if status := c.do(call.method, c.pull+call.path, call.body, nil); status != http.StatusForbidden {
+			t.Errorf("%s %s: status %d", call.method, call.path, status)
+		}
+	}
+	c.must("PUT", c.pull+"/viewed", map[string]any{"id": "PR_1", "path": "docs/usage.md", "viewed": true}, nil)
+	if len(c.hub.Calls) != 0 {
+		t.Errorf("GitHub received %v", c.hub.Calls)
+	}
+}
+
+func TestCodeNavigation(t *testing.T) {
+	c := startStack(t, false)
+	c.must("GET", c.pull+"/diff", nil, nil)
+	c.must("POST", c.pull+"/prepare", nil, nil)
+	var def core.CodeAnswer
+	c.must("GET", c.pull+"/definition?path=api/client.go&line=70&column=13&word=backoff", nil, &def)
+	if len(def.Locations) != 1 || def.Locations[0].Path != "api/backoff.go" {
+		t.Errorf("definition: %+v", def)
+	}
+	var refs core.CodeAnswer
+	c.must("GET", c.pull+"/references?path=api/client.go&line=70&column=13&word=isTemporary", nil, &refs)
+	if len(refs.Locations) != 2 {
+		t.Errorf("references: %+v", refs)
+	}
+	for range 100 {
+		var servers []core.ServerStatus
+		c.must("GET", c.pull+"/servers", nil, &servers)
+		if len(servers) > 0 && (servers[0].State == "ready" || servers[0].State == "missing") {
+			break
+		}
+		time.Sleep(30 * time.Millisecond)
+	}
+	var tokens core.DiffTokens
+	var diff core.Diff
+	c.must("GET", c.pull+"/diff", nil, &diff)
+	c.must("GET", c.pull+"/tokens?path=api/client.go&diff="+diff.ID, nil, &tokens)
+	if !tokens.Exact || len(tokens.New[70]) == 0 {
+		t.Errorf("tokens: exact %t, %d lines", tokens.Exact, len(tokens.New))
+	}
+	var since core.Diff
+	c.must("GET", fmt.Sprintf("%s/range?from=%s", c.pull, lastReviewed(c)), nil, &since)
+	for _, f := range since.Files {
+		if strings.HasPrefix(f.Path, "api/") {
+			t.Errorf("%s did not change since the last review", f.Path)
+		}
+	}
+}
+
+func lastReviewed(c *client) string {
+	var pr core.PullRequest
+	c.must("GET", c.pull, nil, &pr)
+	return pr.LastReviewedSHA
+}
+
+func TestGuard(t *testing.T) {
+	c := startStack(t, false)
+	for name, tc := range map[string]struct {
+		prepare func(*http.Request)
+		want    int
+	}{
+		"no token":            {func(r *http.Request) { r.Header.Del("Authorization") }, 403},
+		"wrong token":         {func(r *http.Request) { r.Header.Set("Authorization", "Bearer nope") }, 403},
+		"foreign host":        {func(r *http.Request) { r.Host = "evil.example" }, 403},
+		"write from any site": {func(r *http.Request) { r.Method = "POST" }, 403},
+		"valid":               {func(*http.Request) {}, 200},
+	} {
+		req, _ := http.NewRequest("GET", c.url+"/api/boot", nil)
+		req.Header.Set("Authorization", "Bearer "+token)
+		tc.prepare(req)
+		res, err := http.DefaultClient.Do(req)
+		if err != nil {
+			t.Fatal(err)
+		}
+		res.Body.Close()
+		if res.StatusCode != tc.want {
+			t.Errorf("%s: status %d", name, res.StatusCode)
+		}
+	}
+}
+
+func TestBoard(t *testing.T) {
+	c := startStack(t, false)
+	var boot core.Boot
+	c.must("GET", "/api/boot", nil, &boot)
+	ref := func(repo string, number int) core.PRRef {
+		return core.PRRef{RepoRef: core.RepoRef{Host: demo.HostName, Owner: "kite", Repo: repo}, Number: number}
+	}
+	settings := boot.Settings
+	settings.FollowedRepos = []string{ref("website", 0).RepoRef.Key(), ref("missing", 0).RepoRef.Key()}
+	settings.Columns = []core.Column{
+		{ID: "a", Title: "To review", Query: "is:open review-requested:@me"},
+		{ID: "b", Title: "Tracked", Cards: []core.Card{{PRRef: ref("Website", 42)}, {PRRef: ref("kite", 1)}, {PRRef: ref("kite", 999)}}},
+	}
+	c.must("PUT", "/api/settings", settings, nil)
+
+	var board core.Board
+	c.must("GET", "/api/board/"+demo.HostName, nil, &board)
+	shown := board.Shown()
+	if len(shown[0]) != 3 || slices.ContainsFunc(shown[0], func(pr core.PRSummary) bool { return pr.Repo == "kite" && pr.Number == 1 }) {
+		t.Errorf("a placed pull request must leave the search column: %+v", shown[0])
+	}
+	if len(shown[1]) != 2 || shown[1][0].Title != "Translate the install guide to Portuguese" {
+		t.Errorf("placed: %+v", shown[1])
+	}
+
+	var repos []core.FollowedRepo
+	c.must("GET", "/api/repos/"+demo.HostName, nil, &repos)
+	if len(repos) != 5 || repos[0].Repo != "website" || !repos[0].Added || repos[0].OpenPulls != 2 {
+		t.Errorf("followed repositories: %+v", repos)
+	}
+}
+
+func TestAvatarsOfEnterprise(t *testing.T) {
+	c := startStack(t, true)
+	var board core.Board
+	c.must("GET", "/api/board/"+demo.EnterpriseHostName, nil, &board)
+	author := board.Columns[0].Found[0].Author
+	req, _ := http.NewRequest("GET", c.url+"/api/avatar/"+demo.EnterpriseHostName+"?url="+url.QueryEscape(author.Avatar), nil)
+	req.Header.Set("Authorization", "Bearer "+token)
+	res, err := http.DefaultClient.Do(req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer res.Body.Close()
+	if res.StatusCode != http.StatusOK || res.Header.Get("Content-Type") != "image/png" {
+		t.Errorf("avatar %s: %s %s", author.Avatar, res.Status, res.Header.Get("Content-Type"))
+	}
+}

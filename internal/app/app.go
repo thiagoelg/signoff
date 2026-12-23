@@ -1,0 +1,154 @@
+// Package app holds the use cases. It depends on GitHub, git, storage and code
+// navigation only through the interfaces in this file, and the HTTP and MCP
+// layers depend on it.
+package app
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"sync"
+
+	"github.com/thiagoelg/signoff/internal/codeintel"
+	"github.com/thiagoelg/signoff/internal/core"
+)
+
+type GitHub interface {
+	Board(ctx context.Context, columns []core.Column) (*core.Board, error)
+	Avatar(ctx context.Context, address string) ([]byte, error)
+	FollowedRepos(ctx context.Context, added []core.RepoRef) ([]core.FollowedRepo, error)
+	PullRequest(ctx context.Context, ref core.PRRef) (*core.PullRequest, error)
+	Conversation(ctx context.Context, ref core.PRRef) (*core.Conversation, error)
+	Files(ctx context.Context, ref core.PRRef, count func() (int, error)) ([]core.DiffFile, error)
+	MergeBase(ctx context.Context, ref core.RepoRef, base, head string) (string, error)
+	Viewed(ctx context.Context, ref core.PRRef) (*core.ViewedFiles, error)
+	RenderMarkdown(ctx context.Context, text, repo string) (string, error)
+
+	SubmitReview(ctx context.Context, ref core.PRRef, s core.Submission) ([]string, error)
+	CommentNow(ctx context.Context, ref core.PRRef, sha string, d core.Draft) error
+	Reply(ctx context.Context, ref core.PRRef, commentID int64, body string) error
+	CommentOnPR(ctx context.Context, ref core.PRRef, body string) error
+	EditComment(ctx context.Context, ref core.PRRef, commentID int64, onCode bool, body string) error
+	DeleteComment(ctx context.Context, ref core.PRRef, commentID int64, onCode bool) error
+	ResolveThread(ctx context.Context, threadID string, resolved bool) error
+	MarkViewed(ctx context.Context, prID, path string, viewed bool) error
+	Merge(ctx context.Context, ref core.PRRef, method, sha string) error
+	SetOpen(ctx context.Context, ref core.PRRef, open bool) error
+	SetDraft(ctx context.Context, prID string, draft bool) error
+}
+
+type Repo interface {
+	codeintel.Source
+	Ensure(ctx context.Context, shas ...string) error
+	Diff(ctx context.Context, from, to string, ignoreWhitespace bool) ([]core.DiffFile, error)
+	File(ctx context.Context, sha, path string) ([]byte, error)
+}
+
+type Store interface {
+	CacheGet(key string, out any) bool
+	CachePut(key string, value any)
+	Settings() core.Settings
+	SaveSettings(core.Settings) error
+	Drafts(ref core.PRRef) (core.ReviewDraft, error)
+	UpdateDrafts(ref core.PRRef, change func(*core.ReviewDraft) error) (core.ReviewDraft, error)
+	Viewed(ref core.PRRef) map[string]string
+	SetViewed(ref core.PRRef, path, sha string, viewed bool) error
+}
+
+type Highlighter interface {
+	Cached(key, file, text string) core.Tokens
+}
+
+// Searcher answers the questions only the built-in index can answer.
+type Searcher interface {
+	Symbols(ctx context.Context, ws codeintel.Workspace, query string, limit int) ([]core.Symbol, error)
+	SearchText(ctx context.Context, ws codeintel.Workspace, text string) ([]core.Location, error)
+}
+
+type LanguageServers interface {
+	Status(ws codeintel.Workspace) []core.ServerStatus
+}
+
+type Host struct {
+	Info   core.HostInfo
+	GitHub GitHub
+}
+
+type Deps struct {
+	Hosts       []Host
+	OpenRepo    func(core.RepoRef) (Repo, error)
+	Store       Store
+	Highlighter Highlighter
+	Code        *codeintel.Service
+	Searcher    Searcher
+	Servers     LanguageServers
+	Events      *Events
+	ReadOnly    bool
+	Demo        bool
+	Version     string
+}
+
+type App struct {
+	Deps
+	hosts    map[string]GitHub
+	tasks    *tasks
+	pulls    flights[*core.PullRequest]
+	warms    flights[struct{}]
+	pictures flights[[]byte]
+	diffs    diffCache
+
+	mu    sync.Mutex
+	repos map[string]Repo
+}
+
+func New(d Deps) *App {
+	t := newTasks()
+	a := &App{
+		Deps: d, hosts: map[string]GitHub{}, repos: map[string]Repo{}, tasks: t,
+		pulls: flights[*core.PullRequest]{tasks: t}, warms: flights[struct{}]{tasks: t}, pictures: flights[[]byte]{tasks: t},
+	}
+	for _, h := range d.Hosts {
+		a.hosts[h.Info.Name] = h.GitHub
+	}
+	return a
+}
+
+// Close stops the work in the background and waits for it, so that nothing writes to the disk afterwards.
+func (a *App) Close() { a.tasks.close() }
+
+var ErrInvalid = errors.New("invalid request")
+
+func (a *App) github(host string) (GitHub, error) {
+	gh, ok := a.hosts[host]
+	if !ok {
+		return nil, fmt.Errorf("%w: gh is not logged in to %s; run: gh auth login --hostname %s", ErrInvalid, host, host)
+	}
+	return gh, nil
+}
+
+func (a *App) repo(ref core.RepoRef) (Repo, error) {
+	if _, err := a.github(ref.Host); err != nil {
+		return nil, err
+	}
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	if r, ok := a.repos[ref.Key()]; ok {
+		return r, nil
+	}
+	r, err := a.OpenRepo(ref)
+	if err != nil {
+		return nil, err
+	}
+	a.repos[ref.Key()] = r
+	return r, nil
+}
+
+func (a *App) Boot() core.Boot {
+	b := core.Boot{Hosts: []core.HostInfo{}, Settings: a.Store.Settings(), DefaultColumns: core.DefaultColumns(), ReadOnly: a.ReadOnly, Demo: a.Demo, Version: a.Version}
+	for _, h := range a.Hosts {
+		b.Hosts = append(b.Hosts, h.Info)
+	}
+	return b
+}
+
+func (a *App) SaveSettings(s core.Settings) error { return a.Store.SaveSettings(s) }

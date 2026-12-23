@@ -1,0 +1,105 @@
+.column {
+  position: relative;
+  display: flex;
+  flex: 1 0 206px;
+  flex-direction: column;
+  min-width: 0;
+  max-width: 440px;
+  min-height: 0;
+  border: 1px solid var(--edge);
+  border-radius: var(--radius-panel);
+  background: var(--side);
+  box-shadow: var(--panel-shadow);
+}
+
+.column.first {
+  flex-basis: 250px;
+  background: var(--bg);
+}
+
+.column.target {
+  box-shadow: var(--ring);
+}
+
+.column.dragged {
+  opacity: 0.4;
+}
+
+/* The line in the middle of the gap between two columns. */
+.column:is(.gapBefore, .gapAfter)::before {
+  position: absolute;
+  z-index: 1;
+  top: 0;
+  bottom: 0;
+  left: -5px;
+  width: 4px;
+  border-radius: 2px;
+  background: var(--accent);
+  content: "";
+}
+
+.column.gapAfter::before {
+  right: -5px;
+  left: auto;
+}
+
+.head {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  height: 30px;
+  padding: 0 9px;
+  border-bottom: 1px solid var(--edge);
+  cursor: grab;
+}
+
+.head h2 {
+  color: var(--soft);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.first .head h2 {
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.actions {
+  display: flex;
+}
+
+@media (hover: hover) {
+  .column:not(:hover) .actions:not(:focus-within) {
+    opacity: 0;
+  }
+}
+
+.cards {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.dropEnd {
+  height: 3px;
+  margin: 0 4px;
+  border-radius: 2px;
+  background: var(--accent);
+}
+
+.note {
+  padding: 8px 9px;
+  color: var(--soft);
+  font-size: 12px;
+  line-height: 18px;
+}
+
+.note button {
+  font-size: inherit;
+}
+
+.problem {
+  color: var(--bad-text);
+}

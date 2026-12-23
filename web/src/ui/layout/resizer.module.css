@@ -1,0 +1,17 @@
+.resizer {
+  position: relative;
+  z-index: 4;
+  flex: none;
+  width: var(--gap);
+  cursor: col-resize;
+}
+
+.resizer::after {
+  position: absolute;
+  inset: 0 -3px;
+  content: "";
+}
+
+.resizer:hover {
+  background: var(--control);
+}

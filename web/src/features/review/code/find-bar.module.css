@@ -1,0 +1,39 @@
+.bar {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 3px;
+  padding: 4px 6px;
+  border-bottom: 1px solid var(--edge);
+  background: var(--side);
+}
+
+.count {
+  flex: none;
+  color: var(--soft);
+  font-size: var(--size-small);
+  font-variant-numeric: tabular-nums;
+}
+
+.count.bad {
+  color: var(--bad-text);
+}
+
+.option {
+  min-width: 20px;
+  height: 18px;
+  border-radius: var(--radius-small);
+  color: var(--soft);
+  font: 500 12px / 18px var(--mono);
+  text-align: center;
+}
+
+.option:hover {
+  background: var(--hover);
+  color: var(--ink);
+}
+
+.option[aria-pressed="true"] {
+  background: var(--ink);
+  color: var(--bg);
+}

@@ -1,0 +1,16 @@
+:root {
+  --background: #ffffff;
+  --text: #1c2430;
+  --accent: #1668dc;
+}
+
+:root[data-theme="dark"] {
+  --background: #000000;
+  --text: #ffffff;
+  --accent: #1668dc;
+}
+
+body {
+  background: var(--background);
+  color: var(--text);
+}

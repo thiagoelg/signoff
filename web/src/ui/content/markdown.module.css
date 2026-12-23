@@ -1,0 +1,79 @@
+.markdown {
+  max-width: 80ch;
+  overflow-wrap: anywhere;
+}
+
+.inline,
+.inline > p:first-child {
+  display: inline;
+}
+
+.markdown > :first-child {
+  margin-top: 0;
+}
+
+.markdown > :last-child {
+  margin-bottom: 0;
+}
+
+.markdown :is(p, ul, ol, pre, blockquote, table) {
+  margin: 6px 0;
+}
+
+.markdown :is(h1, h2, h3, h4) {
+  margin: 12px 0 4px;
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 650;
+}
+
+.markdown :is(ul, ol) {
+  padding-left: 20px;
+  list-style: revert;
+}
+
+.markdown a {
+  color: var(--ink);
+  font-weight: 500;
+  text-decoration: underline;
+  text-decoration-color: var(--accent);
+  text-underline-offset: 3px;
+}
+
+.markdown code {
+  padding: 1px 4px;
+  border-radius: var(--radius-small);
+  background: var(--hover);
+  color: var(--ink);
+  font-weight: 500;
+}
+
+.markdown pre {
+  padding: 6px 9px;
+  border-radius: var(--radius);
+  background: var(--bg);
+  box-shadow: inset 0 0 0 1px var(--edge);
+  white-space: pre-wrap;
+}
+
+.markdown pre code {
+  padding: 0;
+  background: none;
+  font-weight: 400;
+}
+
+.markdown blockquote {
+  padding: 4px 10px;
+  border-radius: var(--radius);
+  background: var(--hover);
+  color: var(--soft);
+}
+
+.markdown img {
+  max-width: 100%;
+}
+
+.markdown :is(td, th) {
+  padding: 3px 8px;
+  border: 1px solid var(--edge);
+}

@@ -1,0 +1,32 @@
+.box {
+  margin: 14px 14px 16px;
+  padding: 11px 16px 10px;
+  border-radius: var(--radius-panel);
+  background: var(--raised);
+  box-shadow: var(--float);
+}
+
+.title {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin-bottom: 5px;
+  font-size: 17px;
+  font-weight: 700;
+  line-height: 24px;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin: 8px -16px 0;
+  padding: 10px 12px 0 16px;
+  border-top: 1px solid var(--edge);
+}
+
+.merge {
+  display: flex;
+  gap: 2px;
+}

@@ -1,0 +1,125 @@
+.diff-view {
+  position: relative;
+  height: 100%;
+}
+
+.half.empty {
+  background: var(--no-line);
+}
+
+.surface-content > .end {
+  background: var(--frame);
+}
+
+.add-comment {
+  position: absolute;
+  z-index: 2;
+  top: calc((var(--line-height) - 18px) / 2);
+  left: 3px;
+  display: none;
+  width: 18px;
+  height: 18px;
+  border-radius: var(--radius-small);
+  background: var(--ink);
+  color: var(--bg);
+  font: 700 14px / 18px var(--sans);
+  text-align: center;
+}
+
+.half:hover > .add-comment,
+[data-selection-end="0"] > :nth-child(1 of .half) > .add-comment,
+[data-selection-end="1"] > :nth-last-child(1 of .half) > .add-comment {
+  display: block;
+}
+
+.file-box {
+  position: absolute;
+  z-index: 3;
+  right: 0;
+  left: 0;
+  pointer-events: none;
+}
+
+.file-header {
+  position: sticky;
+  top: 0;
+  height: 30px;
+  background: var(--raised);
+  box-shadow: inset 0 -1px 0 var(--edge);
+  cursor: default;
+  pointer-events: auto;
+}
+
+.surface-content > .gap {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 0 8px 0 6px;
+  background: var(--gap-row);
+  color: var(--soft);
+  cursor: default;
+}
+
+.gap button {
+  width: 22px;
+  height: 20px;
+  border-radius: var(--radius-small);
+  text-align: center;
+}
+
+.gap button:hover {
+  background: var(--context-aimed);
+  color: var(--ink);
+}
+
+.hidden-count {
+  margin-left: 6px;
+  font-size: var(--size-small);
+  white-space: nowrap;
+}
+
+.gap .section {
+  overflow: hidden;
+  margin-left: 12px;
+  font: var(--size-code) / 20px var(--code-font);
+  letter-spacing: 0;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.surface-content > .note {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 0 16px;
+  color: var(--soft);
+  cursor: default;
+}
+
+.note button {
+  height: 24px;
+  padding: 0 8px;
+  border-radius: var(--radius);
+  background: var(--button);
+  box-shadow: inset 0 0 0 1px var(--control);
+  color: var(--text);
+  font-weight: 500;
+}
+
+.surface-content > .widget {
+  z-index: 1;
+  cursor: default;
+  font: 13px / 20px var(--sans);
+  user-select: text;
+}
+
+/* Comments start where the code starts. */
+.widget-inner {
+  max-width: calc(720px + var(--gutter) + 12px);
+  padding: 6px 12px 8px var(--gutter);
+}
+
+.on-right > .widget-inner {
+  max-width: none;
+  margin-left: 50%;
+}

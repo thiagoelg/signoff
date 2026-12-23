@@ -1,0 +1,17 @@
+.hint {
+  position: fixed;
+  z-index: 50;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  max-width: 420px;
+  padding: 5px 7px 5px 9px;
+  border-radius: var(--radius);
+  background: var(--raised);
+  box-shadow: var(--float);
+  color: var(--ink);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 16px;
+  pointer-events: none;
+}

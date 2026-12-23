@@ -1,0 +1,50 @@
+package core
+
+type Settings struct {
+	Theme      string   `json:"theme" tstype:"'system' | 'light' | 'dark'"`
+	Layout     string   `json:"layout" tstype:"'split' | 'unified'"`
+	FontSize   int      `json:"fontSize"`
+	FontFamily string   `json:"fontFamily"`
+	TabSize    int      `json:"tabSize"`
+	TreeWidth  int      `json:"treeWidth"`
+	PanelWidth int      `json:"panelWidth"`
+	Columns    []Column `json:"columns"`
+	// FollowedRepos adds repositories, by key, to those the user watches on GitHub.
+	FollowedRepos []string `json:"followedRepos"`
+	TrustedRepos  []string `json:"trustedRepos"`
+}
+
+func DefaultSettings() Settings {
+	return Settings{
+		Theme: "system", Layout: "split", FontSize: 13, TabSize: 4, TreeWidth: 280, PanelWidth: 520,
+		Columns:       DefaultColumns(),
+		FollowedRepos: []string{},
+		TrustedRepos:  []string{},
+	}
+}
+
+func DefaultColumns() []Column {
+	return []Column{
+		{ID: "to-review", Title: "To review", Query: "is:open review-requested:@me archived:false sort:updated-desc", Cards: []Card{}},
+		{ID: "reviewed", Title: "Reviewed", Query: "is:open reviewed-by:@me -author:@me -review-requested:@me archived:false sort:updated-desc", Cards: []Card{}},
+		{ID: "tracked", Title: "Tracked", Cards: []Card{}},
+		{ID: "mine", Title: "My PRs", Query: "is:open author:@me -review:approved archived:false sort:updated-desc", Cards: []Card{}},
+		{ID: "ready", Title: "Ready to merge", Query: "is:open author:@me review:approved archived:false sort:updated-desc", Cards: []Card{}},
+		{ID: "merged", Title: "Merged", Query: "is:merged merged:>=@today-7d involves:@me sort:updated-desc", Cards: []Card{}},
+	}
+}
+
+type HostInfo struct {
+	Name string `json:"name"`
+	User string `json:"user"`
+}
+
+type Boot struct {
+	Hosts    []HostInfo `json:"hosts"`
+	Settings Settings   `json:"settings"`
+	// DefaultColumns lets the user bring back columns they deleted.
+	DefaultColumns []Column `json:"defaultColumns"`
+	ReadOnly       bool     `json:"readOnly"`
+	Demo           bool     `json:"demo"`
+	Version        string   `json:"version"`
+}

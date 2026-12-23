@@ -1,0 +1,52 @@
+.bar {
+  display: grid;
+  flex: none;
+  grid-template-columns: minmax(max-content, 1fr) minmax(0, 620px) minmax(max-content, 1fr);
+  align-items: center;
+  gap: 12px;
+  height: 34px;
+  padding: 0 6px;
+}
+
+.side {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.end {
+  justify-content: flex-end;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  height: 26px;
+  padding: 0 6px 0 4px;
+  border-radius: var(--radius);
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 650;
+}
+
+.brand:hover {
+  background: var(--hover);
+}
+
+.search {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+  height: 24px;
+  padding: 0 4px 0 8px;
+  border-radius: var(--radius);
+  background: var(--field);
+  box-shadow: inset 0 0 0 1px var(--edge);
+  color: var(--soft);
+}
+
+.search:hover {
+  box-shadow: inset 0 0 0 1px var(--control);
+}

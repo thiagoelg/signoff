@@ -1,0 +1,61 @@
+.list {
+  max-height: 26vh;
+  overflow: auto;
+  padding-bottom: 5px;
+}
+
+.commit,
+.since,
+.base {
+  position: relative;
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 9px;
+  width: 100%;
+  height: 22px;
+  padding: 0 9px 0 11px;
+}
+
+.commit::after {
+  position: absolute;
+  top: 16px;
+  left: 14.5px;
+  width: 1px;
+  height: 12px;
+  background: var(--control);
+  content: "";
+}
+
+.commit:first-child {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.commit:hover,
+.since:hover {
+  background: var(--hover);
+  color: var(--ink);
+}
+
+.commit[aria-pressed="true"],
+.since[aria-pressed="true"] {
+  background: var(--context-aimed);
+  color: var(--ink);
+  font-weight: 650;
+}
+
+.since {
+  gap: 7px;
+  padding-left: 9px;
+  color: var(--new-text);
+  font-weight: 500;
+}
+
+.start {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1.5px var(--soft);
+}

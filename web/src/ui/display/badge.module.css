@@ -1,0 +1,80 @@
+.count {
+  flex: none;
+  min-width: 18px;
+  height: 16px;
+  padding: 0 5px;
+  border-radius: 8px;
+  background: var(--hover);
+  color: var(--soft);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  font-weight: 650;
+  line-height: 16px;
+  text-align: center;
+}
+
+.strong {
+  background: var(--ink);
+  color: var(--bg);
+}
+
+.tag {
+  flex: none;
+  height: 16px;
+  padding: 0 5px;
+  border-radius: var(--radius-small);
+  background: var(--hover);
+  color: var(--soft);
+  font: 500 11px / 16px var(--sans);
+  white-space: nowrap;
+}
+
+.tag.bad {
+  background: var(--del);
+  color: var(--bad-text);
+}
+
+.tag.new {
+  background: var(--moved);
+  color: var(--new-text);
+}
+
+.label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 20px;
+  padding: 0 7px;
+  border-radius: var(--radius-small);
+  box-shadow: inset 0 0 0 1px var(--control);
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.swatch {
+  width: 8px;
+  height: 8px;
+  border-radius: 2px;
+  box-shadow: inset 0 0 0 1px var(--edge);
+}
+
+.status {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--soft);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.ok {
+  color: var(--ok-text);
+}
+
+.status:is(.bad, .asks) {
+  color: var(--bad-text);
+}
+
+.status.new {
+  color: var(--new-text);
+}

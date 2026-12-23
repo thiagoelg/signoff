@@ -1,0 +1,145 @@
+# Signoff
+
+Signoff is a fast desktop tool for reviewing GitHub pull requests. It works with github.com and with GitHub Enterprise Server, on Linux, macOS and Windows.
+
+- **No tokens to manage.** It uses the logins of the [GitHub CLI](https://cli.github.com).
+- **Fast at any size.** It mounts only the lines near the screen, so a pull request with 72,000 changed lines opens in about 0.1 seconds once its data is on your machine, and scrolls at 60 frames per second. Finding, selecting and copying work on the whole diff.
+- **Code navigation in the diff.** Ctrl+click a name to go to its definition. No clone is needed.
+- **Drafts until you publish.** Comments stay on your machine until you finish the review, and then arrive as one review.
+- **Keyboard first.** Press `?` for all shortcuts, or `Ctrl+K` to run any command by name.
+
+## Start
+
+You need `gh` and `git`. Log in once per host:
+
+```sh
+gh auth login
+gh auth login --hostname github.example.com
+```
+
+Then build and run it. Building needs Go 1.27, Node 26 and pnpm.
+
+```sh
+make build
+./signoff                     # the board
+./signoff owner/repo#123      # one pull request, also as a URL
+./signoff demo                # try everything on a fake GitHub on your machine
+./signoff --read-only         # look around without changing anything on GitHub
+```
+
+The window is a Chromium-based browser in app mode, or a tab of your default browser if there is none. `./signoff --help` lists all flags.
+
+## Follow your pull requests on a board
+
+The board starts with six columns: To review, Reviewed, Tracked, My PRs, Ready to merge and Merged. All of them except Tracked fill themselves with a GitHub search.
+
+- Press `t` to track pull requests. The list shows the open ones in the repositories you watch on GitHub, and you can add more repositories to it. What you pick goes to Tracked.
+- Drag a card to any column, or press `m`. It stays there until you move or remove it, or until it is merged. Then it goes to Merged.
+- Drag a card up or down to prioritize it, or press `J` and `K`. The cards you ordered stay on top, and new ones appear below them. The menu of a column brings back the order by latest activity.
+- Merged pull requests leave the board after 7 days. To change that, choose Edit in the menu of the Merged column.
+- The filter finds titles, repositories, people and labels.
+- With more than one GitHub instance, every card shows the short name of its instance, such as `github` or `acme` for `github.acme.com`.
+- Press `N` to add a column, with or without a search. The menu of a column edits, moves and deletes it. Drag its header to reorder the board.
+
+| Keys | What they do |
+| --- | --- |
+| `h` `j` `k` `l`, or the arrows | Select a card |
+| `J` `K` | Move the card down or up in its column |
+| `H` `L`, `m` | Move the card to the left or right, or to a column by name |
+| `Delete` | Remove a card that you placed from its column |
+| `Enter` | Review it |
+| `o`, `r` | Show only one organization or repository |
+| `g` `h` | Open it on GitHub |
+| `/`, `Ctrl+Enter` | Filter the board, search all of GitHub |
+
+## Review a pull request
+
+A pull request opens on its Overview: the description, one timeline with every commit, comment and review, the reviewers, the checks and what blocks merging. A comment on code shows the lines it is about. Files has the diff.
+
+| Keys | What they do |
+| --- | --- |
+| `j` `k`, `n` `p`, `[` `]` | Next or previous line, change, file |
+| `J` `K`, or drag over the line numbers | Select lines |
+| `c`, `s`, `C` | Comment on the lines, suggest a change, comment on the file |
+| `.` `,` | Next or previous comment |
+| `r`, `x` | Reply to a thread, resolve it |
+| `Enter`, `Delete` | Edit your comment or draft, delete your draft |
+| `v` | Mark the file as viewed and go to the next one |
+| `d`, `u`, `i` or Ctrl+click | Go to the definition, find usages, show the signature |
+| `f`, `t`, `T`, `Ctrl+Shift+F` | Open the whole file, go to a file, go to a symbol, search the repository |
+| `/` | Find in the diff |
+| `1`, `2`, `{` `}` | All changes, changes since your last review, commit by commit |
+| `m`, `w`, `e` | Split or unified, ignore whitespace, show more context |
+| `o` | Switch between Overview and Files |
+| `Esc` | Go back one step: discard a comment, close the panel, return to the Overview, then to the board |
+| `Ctrl+Enter`, `a`, `A` | Finish the review, approve, request changes |
+
+On macOS, use Cmd instead of Ctrl. Right-click a line, a file or a pull request for its menu.
+
+With the mouse, click the `+` next to a line, or drag it over several lines. "Suggest a change" in the comment box inserts the selected code for you to edit.
+
+The review screen also helps you read less:
+
+- Lock files and other generated files start folded.
+- Moved code is blue, so you can tell it from new code.
+- "Submit and open the next" goes straight to the next open pull request of the same column.
+
+## Code navigation
+
+A built-in index answers for many languages at once. If a language server is installed, Signoff uses it for exact answers. It knows servers for Go, TypeScript, JavaScript, Python, C, C++, PHP, Shell, Rust, Java, Kotlin, C#, Ruby, Swift and Lua. The status bar shows which ones run and how to install the others.
+
+Some language servers run code from the repository, such as build scripts. Signoff starts those only after you trust the repository.
+
+## Let agents prepare reviews
+
+`signoff mcp` is an [MCP](https://modelcontextprotocol.io) server on standard input and output. For example, in Claude Code:
+
+```sh
+claude mcp add signoff -- /path/to/signoff mcp
+```
+
+An agent can then list and read pull requests, read files, search the code, and draft comments and a summary. The drafts appear in the open window, marked with the name of the agent.
+
+The MCP server has no tool for publishing, and Signoff refuses every request from it that would change something on GitHub. You read the drafts, edit or delete them, and submit the review yourself. Once you edit a draft, the agent can no longer change it.
+
+## Development
+
+```sh
+make check test                 # linters, module boundaries and all tests
+make generate                   # after changing internal/core
+make release                    # binaries for all platforms in release/
+cd web && pnpm test --watch
+```
+
+### Modules
+
+`main.go` starts the program and `wire.go` connects the modules. Everything else depends on `internal/core`, which holds the shared types.
+
+| Module | Job |
+| --- | --- |
+| `internal/app` | Use cases. It defines the interfaces that the modules below implement. |
+| `internal/github`, `internal/ghauth` | GitHub's APIs, and the logins of `gh` |
+| `internal/gitrepo` | Small mirrors of repositories |
+| `internal/diff`, `internal/highlight` | Parsing diffs, finding moved code and changed words, syntax colors |
+| `internal/codeintel` | Code navigation, with the engines `index` and `lsp` |
+| `internal/store` | Settings, drafts and caches on disk |
+| `internal/server` | The HTTP API for the window and for agents |
+| `internal/mcp` | Tools for agents, on top of the HTTP API |
+| `internal/launch` | Opening the window and finding a running Signoff |
+| `internal/demo` | The fake GitHub for `signoff demo` and for tests |
+| `web/src` | The user interface, in layers: `lib`, `api`, `text`, `diff` and `code`, `ui`, `state`, `features`. `theme` has the colors, sizes and fonts. |
+
+Two checks enforce the boundaries. `internal/arch/arch_test.go` lists which Go packages may import each other, and `web/.dependency-cruiser.cjs` does the same for the user interface.
+
+### Extending
+
+- **A language server:** add an entry to `Catalog` in `internal/codeintel/lsp/catalog.go`.
+- **A navigation engine:** implement `codeintel.Provider` and pass it to `codeintel.New` in `wire.go`.
+- **A shortcut or command:** add it to `reviewCommands` in `web/src/features/review/commands.ts`. The help and the command palette pick it up.
+- **A tool for agents:** add it in `internal/mcp`. If it writes something, also allow its path in `internal/server/agents.go`.
+- **A color or a size:** change the CSS variables in `web/src/theme/tokens.css`. Both themes are in that file, and no other file sets a color of its own.
+- **A control:** reuse one from `web/src/ui`, or add it there with its CSS module and export it from `index.ts`.
+
+### Security
+
+The server listens only on the loopback interface and needs a random token that changes on every start. It checks the `Host` header against DNS rebinding, and a strict content security policy keeps scripts in pull requests from running.

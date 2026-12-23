@@ -1,0 +1,9 @@
+input.days {
+  width: 60px;
+}
+
+.ideas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}

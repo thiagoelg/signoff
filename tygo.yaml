@@ -1,0 +1,6 @@
+packages:
+  - path: github.com/thiagoelg/signoff/internal/core
+    output_path: web/src/api/types.gen.ts
+    preserve_comments: default
+    enum_style: union
+    indent: "  "

@@ -1,0 +1,39 @@
+/* Small helpers for text and rows that any component may use by name. */
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.spacer {
+  flex: 1;
+}
+
+.clip {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.nowrap {
+  flex: none;
+  white-space: nowrap;
+}
+
+.soft {
+  color: var(--soft);
+}
+
+.small {
+  font-size: var(--size-small);
+  line-height: 16px;
+}
+
+.mono {
+  font-family: var(--mono);
+  font-size: var(--size-code);
+  letter-spacing: 0;
+}

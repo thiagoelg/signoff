@@ -1,0 +1,55 @@
+.age {
+  flex: none;
+  color: var(--soft);
+  font-size: var(--size-small);
+  font-variant-numeric: tabular-nums;
+}
+
+.lines {
+  display: inline-flex;
+  flex: none;
+  gap: 5px;
+  font-size: var(--size-small);
+  font-variant-numeric: tabular-nums;
+}
+
+.added {
+  color: var(--ok-text);
+}
+
+.removed {
+  color: var(--bad-text);
+}
+
+.quiet > * {
+  color: var(--soft);
+}
+
+.code {
+  min-width: 0;
+  padding: 1px 4px;
+  border-radius: var(--radius-small);
+  background: var(--hover);
+  color: var(--ink);
+  font: 500 12px / 16px var(--mono);
+  letter-spacing: 0;
+}
+
+button.code:hover {
+  box-shadow: 0 0 0 1px var(--control);
+}
+
+.middle {
+  display: flex;
+  min-width: 0;
+  white-space: pre;
+}
+
+.middle > :first-child {
+  white-space: pre;
+}
+
+.host {
+  flex: none;
+  color: var(--soft);
+}

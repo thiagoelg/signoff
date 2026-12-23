@@ -1,0 +1,37 @@
+.card {
+  overflow: hidden;
+  border-radius: var(--radius-panel);
+  background: var(--raised);
+  box-shadow: var(--float);
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 28px;
+  padding: 0 5px 0 9px;
+}
+
+.body {
+  padding: 0 10px 8px;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.body pre {
+  margin: 4px 0;
+  padding: 5px 9px;
+  border-radius: var(--radius);
+  background: var(--add);
+  font-family: var(--code-font);
+  white-space: pre-wrap;
+}
+
+.compose {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 6px 9px 8px;
+}

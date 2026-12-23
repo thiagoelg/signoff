@@ -1,0 +1,18 @@
+/* A colored button sets --key-ink and --key-edge, so that its keys stay readable. */
+.keys {
+  display: inline-flex;
+  flex: none;
+  gap: 2px;
+}
+
+.key {
+  min-width: 15px;
+  height: 15px;
+  padding: 0 4px;
+  border-radius: var(--radius-small);
+  box-shadow: inset 0 0 0 1px var(--key-edge, var(--control));
+  color: var(--key-ink, var(--soft));
+  font: 500 10.5px / 15px var(--sans);
+  letter-spacing: 0;
+  text-align: center;
+}

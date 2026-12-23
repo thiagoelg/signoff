@@ -1,0 +1,56 @@
+.thread {
+  overflow: hidden;
+  border-radius: var(--radius-panel);
+  background: var(--raised);
+  box-shadow: var(--float);
+}
+
+.thread.selected {
+  box-shadow: var(--ring-raised);
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  height: 28px;
+  padding: 0 5px;
+  border-bottom: 1px solid var(--edge);
+}
+
+.head.closed {
+  height: 26px;
+  padding-right: 9px;
+  border-bottom: 0;
+  background: var(--hover);
+}
+
+.excerpt {
+  border-bottom: 1px solid var(--edge);
+}
+
+.comments {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px 9px 8px 10px;
+}
+
+.actions {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.resolved {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  height: 26px;
+  padding: 0 10px;
+  color: var(--soft);
+}
+
+.resolved:hover {
+  background: var(--hover);
+}

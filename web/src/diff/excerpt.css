@@ -1,0 +1,45 @@
+.excerpt {
+  overflow: hidden;
+  padding: 3px 0;
+  background: var(--bg);
+  font-size: 12.5px;
+
+  --line-height: 19px;
+  --sign: 16px;
+}
+
+.excerpt > div {
+  display: flex;
+}
+
+.excerpt .num {
+  width: calc(var(--digits) * 1ch + 18px);
+}
+
+.excerpt .code {
+  overflow: hidden;
+  min-height: var(--line-height);
+  text-indent: calc(var(--indent) * -1ch);
+}
+
+.excerpt .aimed {
+  background: var(--context-aimed);
+  font-weight: 600;
+}
+
+.excerpt .aimed > .num {
+  color: var(--ink);
+  font-weight: 700;
+}
+
+.excerpt .aimed.add {
+  background: var(--add-aimed);
+}
+
+.excerpt .aimed.del {
+  background: var(--del-aimed);
+}
+
+.excerpt .code * {
+  text-indent: 0;
+}
