@@ -35,12 +35,18 @@ export class ApiError extends Error {
 
 type Query = Record<string, string | number | undefined>;
 
-async function request<T>(method: string, path: string, body?: unknown, signal?: AbortSignal): Promise<T> {
+async function request<T>(
+  method: string,
+  path: string,
+  body?: unknown,
+  { signal, keepalive }: Pick<RequestInit, "signal" | "keepalive"> = {},
+): Promise<T> {
   let res: Response;
   try {
     res = await fetch(path, {
       method,
       signal,
+      keepalive,
       headers: { [ClientHeader]: "1", ...(body === undefined ? {} : { "Content-Type": "application/json" }) },
       body: body === undefined ? undefined : JSON.stringify(body),
     });
@@ -72,7 +78,7 @@ function get<T>(path: string, query: Query = {}, signal?: AbortSignal): Promise<
     }
   }
   const search = params.toString();
-  return request("GET", search ? `${path}?${search}` : path, undefined, signal);
+  return request("GET", search ? `${path}?${search}` : path, undefined, { signal });
 }
 
 const repoPath = (r: RepoRef) => [r.host, r.owner, r.repo].map(encodeURIComponent).join("/");
@@ -81,7 +87,8 @@ export const prKey = (r: PRRef) => `${r.host}/${r.owner}/${r.repo}/${r.number}`;
 
 export const api = {
   boot: () => get<Boot>("/api/boot"),
-  saveSettings: (s: Settings) => request<void>("PUT", "/api/settings", s),
+  /** `keepalive` lets the request finish after the window has closed. */
+  saveSettings: (s: Settings, keepalive = false) => request<void>("PUT", "/api/settings", s, { keepalive }),
   cachedBoard: (host: string) =>
     get<Board | undefined>(`/api/board/${encodeURIComponent(host)}`, { cached: 1 }),
   board: (host: string) => get<Board>(`/api/board/${encodeURIComponent(host)}`),

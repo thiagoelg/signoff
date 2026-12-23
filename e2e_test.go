@@ -253,7 +253,12 @@ func TestBoard(t *testing.T) {
 		{ID: "a", Title: "To review", Query: "is:open review-requested:@me"},
 		{ID: "b", Title: "Tracked", Cards: []core.Card{{PRRef: ref("Website", 42)}, {PRRef: ref("kite", 1)}, {PRRef: ref("kite", 999)}}},
 	}
+	settings.BoardFilter, settings.BoardScope = "docs", "github.com/kite"
 	c.must("PUT", "/api/settings", settings, nil)
+	c.must("GET", "/api/boot", nil, &boot)
+	if boot.Settings.BoardFilter != "docs" || boot.Settings.BoardScope != "github.com/kite" {
+		t.Errorf("the filters were not kept: %+v", boot.Settings)
+	}
 
 	var board core.Board
 	c.must("GET", "/api/board/"+demo.HostName, nil, &board)

@@ -518,6 +518,11 @@ export interface Settings {
    * FollowedRepos adds repositories, by key, to those the user watches on GitHub.
    */
   followedRepos: string[];
+  boardFilter: string;
+  /**
+   * BoardScope limits the board to an organization ("host/owner") or a repository ("host/owner/name").
+   */
+  boardScope: string;
 }
 export interface HostInfo {
   name: string;

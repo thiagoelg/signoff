@@ -37,7 +37,7 @@ The board starts with six columns: To review, Reviewed, Tracked, My PRs, Ready t
 - Drag a card to any column, or press `m`. It stays there until you move or remove it, or until it is merged. Then it goes to Merged.
 - Drag a card up or down to prioritize it, or press `J` and `K`. The cards you ordered stay on top, and new ones appear below them. The menu of a column brings back the order by latest activity.
 - Merged pull requests leave the board after 7 days. To change that, choose Edit in the menu of the Merged column.
-- The filter finds titles, repositories, people and labels.
+- The filter finds titles, repositories, people and labels. The filter and the chosen organization or repository are still there when you open Signoff again.
 - With more than one GitHub instance, every card shows the short name of its instance, such as `github` or `acme` for `github.acme.com`.
 - Press `N` to add a column, with or without a search. The menu of a column edits, moves and deletes it. Drag its header to reorder the board.
 - Drag the gap between two columns to resize them, or press `<` and `>`. A double click on the gap brings back the default widths.

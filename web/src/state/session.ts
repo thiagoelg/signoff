@@ -27,6 +27,11 @@ export async function startSession(): Promise<void> {
     changeStore(b.settings);
     setBoot(b);
   });
+  addEventListener("pagehide", () => {
+    if (saveTimer) {
+      void saveSettings(true);
+    }
+  });
   createRoot(() => {
     const dark = matchMedia("(prefers-color-scheme: dark)");
     const [systemDark, setSystemDark] = createSignal(dark.matches);
@@ -43,15 +48,16 @@ export async function startSession(): Promise<void> {
 export function changeSettings(change: Partial<Settings>): void {
   changeStore(change);
   clearTimeout(saveTimer);
-  saveTimer = window.setTimeout(saveSettings, SAVE_DELAY);
+  saveTimer = window.setTimeout(() => void saveSettings(), SAVE_DELAY);
 }
 
 /** Saves at once, for callers that need the server to know the change. */
-export async function saveSettings(): Promise<void> {
+export async function saveSettings(keepalive = false): Promise<void> {
   clearTimeout(saveTimer);
+  saveTimer = 0;
   // Without this, a change from the same moment is not in the store yet.
   flush();
-  await api.saveSettings(snapshot(settings)).catch(toastError);
+  await api.saveSettings(snapshot(settings), keepalive).catch(toastError);
 }
 
 /** The pull request on the screen, once it has loaded. */

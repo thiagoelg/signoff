@@ -4,6 +4,8 @@ import { fuzzyMatch } from "~/lib/fuzzy";
 import {
   boardProblems,
   boardsLoading,
+  changeSettings,
+  currentSettings,
   hostNames,
   loadedBoards,
   openPull,
@@ -79,13 +81,16 @@ const matches = (query: string, p: PRSummary): boolean =>
   fuzzyMatch(query, `${p.owner}/${p.repo}#${p.number} ${p.author.login} ${p.title}`) !== null ||
   p.labels.some((l) => l.name.toLowerCase().includes(query.toLowerCase()));
 
-const [filter, setFilter] = createSignal("");
-const [scope, setScope] = createSignal("");
+const filter = () => currentSettings().boardFilter;
+const setFilter = (boardFilter: string) => changeSettings({ boardFilter });
+const scope = () => currentSettings().boardScope;
+const setScope = (boardScope: string) => changeSettings({ boardScope });
 const [selected, setSelected] = createSignal<Selection>();
 
 export function BoardScreen() {
   let input!: HTMLInputElement;
   let board!: HTMLDivElement;
+  const [inFilter, setInFilter] = createSignal(false);
   const [searching, setSearching] = createSignal(false);
   const [searchedFor, setSearchedFor] = createSignal("");
   const [overlay, setOverlay] = createSignal<Overlay | null>(null);
@@ -128,13 +133,13 @@ export function BoardScreen() {
     const first = visible().find((v) => v.cards.length > 0);
     return first && { column: first.column.id, key: first.cards[0] };
   };
-  /** The selected card. While a filter is set, it is the first match until the user selects another one. */
+  /** The selected card. While the user types a filter, it is the first match until they select another one. */
   const current = createMemo((): Selection | undefined => {
     const chosen = selected();
     if (chosen && visible().some((v) => v.column.id === chosen.column && v.cards.includes(chosen.key))) {
       return chosen;
     }
-    return filter().trim() ? firstCard() : undefined;
+    return inFilter() && filter().trim() ? firstCard() : undefined;
   });
   const currentPull = () => {
     const c = current();
@@ -262,10 +267,8 @@ export function BoardScreen() {
   const goBack = () => {
     if (filter() || shownColumns().some((c) => isSearchResult(c.id))) {
       clear();
-    } else if (current()) {
-      unselect();
     } else {
-      setScope("");
+      unselect();
     }
   };
   const pickScope = (kind: ScopeKind) => () => setOverlay({ type: "scope", kind });
@@ -546,7 +549,7 @@ export function BoardScreen() {
   return (
     <div class={s.screen}>
       <header class={s.bar}>
-        <div class={s.filter}>
+        <div class={s.filter} onFocusIn={() => setInFilter(true)} onFocusOut={() => setInFilter(false)}>
           <SearchField
             icon
             ref={(el) => {

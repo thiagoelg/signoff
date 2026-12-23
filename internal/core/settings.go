@@ -11,6 +11,9 @@ type Settings struct {
 	Columns    []Column `json:"columns"`
 	// FollowedRepos adds repositories, by key, to those the user watches on GitHub.
 	FollowedRepos []string `json:"followedRepos"`
+	BoardFilter   string   `json:"boardFilter"`
+	// BoardScope limits the board to an organization ("host/owner") or a repository ("host/owner/name").
+	BoardScope string `json:"boardScope"`
 }
 
 func DefaultSettings() Settings {
