@@ -30,6 +30,11 @@ export function TabBar(props: TabBarProps) {
 interface TabProps {
   active: boolean;
   count?: number;
+  /** Fits into a bar inside of a panel. */
+  size?: "small";
+  /** Shown together with the shortcut when the pointer rests on the tab. */
+  hint?: string;
+  keys?: string;
   onClick: () => void;
   children: JSX.Element;
 }
@@ -39,8 +44,10 @@ export function Tab(props: TabProps) {
     <button
       type="button"
       role="tab"
-      class={s.tab}
+      class={[s.tab, { [s.small]: props.size === "small" }]}
       aria-selected={`${props.active}`}
+      data-hint={props.hint}
+      data-keys={props.keys}
       onClick={() => props.onClick()}
     >
       {props.children}

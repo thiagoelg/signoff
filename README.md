@@ -75,6 +75,7 @@ A pull request opens on its Overview: the description, one timeline with every c
 | `m`, `w`, `e` | Split or unified, ignore whitespace, show more context |
 | `o` | Switch between Overview and Files |
 | `Esc` | Go back one step: discard a comment, close the panel, return to the Overview, then to the board |
+| `Ctrl+Shift+P` | Preview the comment you are writing, or go back to writing |
 | `Ctrl+Enter`, `a`, `A` | Finish the review, approve, request changes |
 
 On macOS, use Cmd instead of Ctrl. Right-click a line, a file or a pull request for its menu.

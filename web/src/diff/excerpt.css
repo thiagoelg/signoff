@@ -22,24 +22,6 @@
   text-indent: calc(var(--indent) * -1ch);
 }
 
-.excerpt .aimed {
-  background: var(--context-aimed);
-  font-weight: 600;
-}
-
-.excerpt .aimed > .num {
-  color: var(--ink);
-  font-weight: 700;
-}
-
-.excerpt .aimed.add {
-  background: var(--add-aimed);
-}
-
-.excerpt .aimed.del {
-  background: var(--del-aimed);
-}
-
 .excerpt .code * {
   text-indent: 0;
 }

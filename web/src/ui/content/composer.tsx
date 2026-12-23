@@ -1,6 +1,7 @@
 import { createSignal, For, onSettled, Show, untrack } from "solid-js";
 import { isMac } from "~/lib/keys";
 import { Button } from "../action/button";
+import { Tab } from "../layout/tabs";
 import { onBack } from "../overlay/back";
 import { toast } from "../overlay/toasts";
 import s from "./composer.module.css";
@@ -14,6 +15,8 @@ interface Action {
 interface Props {
   initial?: string;
   placeholder: string;
+  /** Says what the comment is about, next to the tabs. */
+  about?: string;
   /** Leave out when the surrounding form has its own submit button. */
   primary?: Action & { quiet?: boolean };
   secondary?: Action;
@@ -36,15 +39,19 @@ interface Props {
   select?: string;
 }
 
+const TOGGLE = "mod+shift+p";
 const WRAPS: Record<string, [string, string]> = { b: ["**", "**"], i: ["_", "_"], e: ["`", "`"] };
 
 export function Composer(props: Props) {
   let box!: HTMLDivElement;
   let area!: HTMLTextAreaElement;
+  let page!: HTMLDivElement;
   // The user edits the text from here on, so a later value must not replace it.
   const initial = untrack(() => props.initial ?? "");
   const [body, setBody] = createSignal(initial);
-  const [html, setHtml] = createSignal<string | null>(null);
+  const [previewing, setPreviewing] = createSignal(false);
+  /** The rendered text, once it is there. */
+  const [html, setHtml] = createSignal<string>();
   const [busy, setBusy] = createSignal(false);
   const [mention, setMention] = createSignal<{ start: number; query: string } | null>(null);
   const [choice, setChoice] = createSignal(0);
@@ -96,8 +103,15 @@ export function Composer(props: Props) {
       toast("Comment discarded.", { action: { label: "Undo", run: () => restore(text) } });
     }
   };
+  const goBack = () => {
+    if (previewing()) {
+      write();
+    } else {
+      cancel();
+    }
+  };
   if (props.onCancel) {
-    onBack(cancel);
+    onBack(goBack);
   }
 
   const people = () => {
@@ -137,17 +151,28 @@ export function Composer(props: Props) {
       setBusy(false);
     }
   };
-  const togglePreview = async () => {
-    if (html() !== null) {
-      setHtml(null);
-      requestAnimationFrame(() => {
-        grow();
-        area.focus();
-      });
+  let previews = 0;
+  const write = () => {
+    setPreviewing(false);
+    requestAnimationFrame(() => {
+      grow();
+      area.focus();
+    });
+  };
+  const showPreview = async () => {
+    if (previewing()) {
       return;
     }
-    setHtml("");
-    setHtml(await props.preview(body()).catch((e: Error) => e.message));
+    const request = ++previews;
+    // The box keeps its height, so nothing below it moves.
+    page.style.minHeight = `${area.offsetHeight}px`;
+    setHtml(undefined);
+    setPreviewing(true);
+    requestAnimationFrame(() => page.focus({ preventScroll: true }));
+    const result = await props.preview(body()).catch((e: Error) => e.message);
+    if (request === previews) {
+      setHtml(result || "<p>Nothing to preview.</p>");
+    }
   };
   const onKey = (e: KeyboardEvent) => {
     // While an IME is composing, its keys must not send or discard the comment.
@@ -156,7 +181,17 @@ export function Composer(props: Props) {
     }
     const mod = isMac ? e.metaKey : e.ctrlKey;
     const list = people();
-    if (list.length > 0 && ["ArrowDown", "ArrowUp", "Enter", "Tab"].includes(e.key) && !mod) {
+    if (mod && e.shiftKey && e.key.toLowerCase() === "p") {
+      e.preventDefault();
+      if (previewing()) {
+        write();
+      } else {
+        void showPreview();
+      }
+    } else if (e.key === "Escape" && previewing()) {
+      e.preventDefault();
+      write();
+    } else if (list.length > 0 && ["ArrowDown", "ArrowUp", "Enter", "Tab"].includes(e.key) && !mod) {
       e.preventDefault();
       if (e.key.startsWith("Arrow")) {
         setChoice((c) => (c + (e.key === "ArrowDown" ? 1 : -1) + list.length) % list.length);
@@ -172,6 +207,8 @@ export function Composer(props: Props) {
     } else if (mod && e.key === "Enter") {
       e.preventDefault();
       void send(e.shiftKey ? props.secondary : props.primary);
+    } else if (previewing()) {
+      return;
     } else if (mod && e.key === "g" && props.insert) {
       e.preventDefault();
       insertBlock();
@@ -190,20 +227,65 @@ export function Composer(props: Props) {
 
   return (
     <div class={s.composer} ref={box}>
-      <textarea
-        ref={(el) => {
-          area = el;
-          el.value = initial;
-        }}
-        rows={props.rows ?? 3}
-        class={[s.text, { [s.code]: /^`{3,}suggestion/m.test(body()) }]}
-        hidden={html() !== null}
-        placeholder={props.placeholder}
-        aria-label={props.placeholder}
-        onInput={update}
-        onKeyDown={onKey}
-        onBlur={() => setTimeout(() => setMention(null), 150)}
-      />
+      <div class={[s.frame, { [s.previewing]: previewing() }]}>
+        <div class={s.head}>
+          <div class={s.tabs} role="tablist" aria-label="Comment">
+            <Tab
+              size="small"
+              active={!previewing()}
+              hint={previewing() ? "Back to writing" : undefined}
+              keys={TOGGLE}
+              onClick={write}
+            >
+              Write
+            </Tab>
+            <Tab
+              size="small"
+              active={previewing()}
+              hint={previewing() ? undefined : "Show how it will look"}
+              keys={TOGGLE}
+              onClick={showPreview}
+            >
+              Preview
+            </Tab>
+          </div>
+          <Show when={props.about}>
+            <span class="clip small soft">{props.about}</span>
+          </Show>
+          <span class="spacer" />
+          <Show when={!previewing() && props.insert}>
+            {(block) => (
+              <Button size="small" hint={block().title} keys="mod+g" onClick={insertBlock}>
+                {block().label}
+              </Button>
+            )}
+          </Show>
+        </div>
+        <textarea
+          ref={(el) => {
+            area = el;
+            el.value = initial;
+          }}
+          rows={props.rows ?? 3}
+          class={[s.text, { [s.code]: /^`{3,}suggestion/m.test(body()) }]}
+          hidden={previewing()}
+          placeholder={props.placeholder}
+          aria-label={props.placeholder}
+          onInput={update}
+          onKeyDown={onKey}
+          onBlur={() => setTimeout(() => setMention(null), 150)}
+        />
+        <div
+          class={s.preview}
+          ref={page}
+          role="tabpanel"
+          tabindex={-1}
+          hidden={!previewing()}
+          onKeyDown={onKey}
+        >
+          <Show when={html()}>{(text) => <Markdown html={text()} />}</Show>
+        </div>
+      </div>
       <Show when={people().length > 0}>
         <div class={s.mentions}>
           <For each={people()}>
@@ -222,25 +304,10 @@ export function Composer(props: Props) {
           </For>
         </div>
       </Show>
-      <Show when={html() !== null}>
-        <div class={s.preview}>
-          <Markdown html={html() || "<p>Nothing to preview.</p>"} />
-        </div>
-      </Show>
       <div class={s.actions}>
-        <Button disabled={!body().trim()} pressed={html() !== null} onClick={togglePreview}>
-          Preview
-        </Button>
-        <Show when={html() === null && props.insert}>
-          {(block) => (
-            <Button hint={block().title} keys="mod+g" onClick={insertBlock}>
-              {block().label}
-            </Button>
-          )}
-        </Show>
         <span class="spacer" />
         <Show when={props.onCancel}>
-          <Button keys="Escape" onClick={cancel}>
+          <Button keys={previewing() ? undefined : "Escape"} onClick={cancel}>
             Cancel
           </Button>
         </Show>

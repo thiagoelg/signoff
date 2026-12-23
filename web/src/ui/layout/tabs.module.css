@@ -26,6 +26,11 @@
   font-weight: 600;
 }
 
+.tab.small {
+  height: 26px;
+  padding: 0 11px;
+}
+
 .tab:hover {
   color: var(--ink);
 }

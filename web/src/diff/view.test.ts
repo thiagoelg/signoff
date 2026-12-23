@@ -217,3 +217,53 @@ describe("commenting with the mouse", () => {
     expect(view.target(true)).toMatchObject({ startSide: "RIGHT", startLine: 2, line: 2 });
   });
 });
+
+describe("lines with an open comment box", () => {
+  const target = (side: "LEFT" | "RIGHT", line: number, startSide = side, startLine = line): LineTarget => ({
+    path: "a.go",
+    side,
+    line,
+    startSide,
+    startLine,
+    anchor: "",
+  });
+  const aimed = () => [...view.element.querySelectorAll(".aimed > .code")].map((e) => e.textContent?.trim());
+
+  test("are highlighted on the commented side only", () => {
+    view.setTargets([target("RIGHT", 3, "RIGHT", 1)]);
+    expect(aimed()).toEqual(["func a() {", "return 2", "}"]);
+    view.setTargets([target("LEFT", 2)]);
+    expect(aimed()).toEqual(["return 1"]);
+    view.setTargets([]);
+    expect(aimed()).toEqual([]);
+  });
+
+  test("have one border around all of them while the cursor is inside", () => {
+    const border = () => {
+      const { top, height } = view.element.querySelector<HTMLElement>(".cursor-mark")!.style;
+      return [Number.parseInt(top, 10), Number.parseInt(height, 10)];
+    };
+    view.setTargets([target("RIGHT", 3, "RIGHT", 1)]);
+    view.goTo("a.go", "RIGHT", 2);
+    const [top, height] = border();
+    expect(height).toBe(3 * LINE);
+    view.goTo("b.go", "RIGHT", 1);
+    expect(border()[1]).toBe(LINE);
+    view.setTargets([]);
+    view.goTo("a.go", "RIGHT", 1);
+    expect(border()).toEqual([top, LINE]);
+    view.extendSelection(1);
+    expect(border()).toEqual([top, height - LINE]);
+  });
+
+  test("stay highlighted after a click elsewhere and in the other layout", () => {
+    view.setTargets([target("RIGHT", 2, "LEFT", 2)]);
+    expect(aimed()).toEqual(["return 1", "return 2"]);
+    view.setSplit(false);
+    view.clearSelection();
+    view.goTo("a.go", "RIGHT", 3);
+    expect(aimed()).toEqual(["return 1", "return 2"]);
+    view.setTargets([target("RIGHT", 2, "RIGHT", 1)]);
+    expect(aimed()).toEqual(["func a() {", "return 2"]);
+  });
+});

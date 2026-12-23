@@ -1,7 +1,7 @@
 import type { DiffFile, DiffTokens, Side } from "~/api";
 import { lineHtml } from "~/text";
 import "./excerpt.css";
-import { FileModel, type Line } from "./model";
+import { FileModel, type Line, numberOf } from "./model";
 import { lineClass } from "./rows";
 
 export interface Aim {
@@ -14,8 +14,6 @@ export interface Aim {
 /** How many lines to show before the ones the comment is about. */
 const BEFORE = 4;
 const LONGEST = 14;
-
-const numberOf = (line: Line, side: Side): number => (side === "LEFT" ? line.old : line.new);
 
 /** The width of the space that every line starts with, in characters. */
 export function commonIndent(lines: readonly { text: string }[], tab: number): number {

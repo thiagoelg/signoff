@@ -81,8 +81,8 @@ export function LineComposer(props: { store: ReviewStore; composer: OpenComposer
   };
   return (
     <section class={`${s.card} ${s.compose}`} data-composer={composer.key}>
-      <p class="small soft">{describeTarget(composer)}</p>
       <Composer
+        about={describeTarget(composer)}
         initial={composer.initial}
         select={composer.select}
         placeholder="Only you see drafts until you finish the review"

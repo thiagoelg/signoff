@@ -27,7 +27,14 @@ export function LineCount(props: { added: number; removed: number; quiet?: boole
 /** A name from the code, such as a branch. */
 export function CodeName(props: { text: string; onClick?: () => void; hint?: string }) {
   return (
-    <Show when={props.onClick} fallback={<code class={s.code}>{props.text}</code>}>
+    <Show
+      when={props.onClick}
+      fallback={
+        <code class={s.code} title={props.text}>
+          <MiddleClip text={props.text} tail={14} />
+        </code>
+      }
+    >
       {(run) => (
         <button type="button" class={s.code} data-hint={props.hint} onClick={() => run()()}>
           <MiddleClip text={props.text} tail={14} />

@@ -367,10 +367,13 @@ function Screen(props: { pull: PRRef; metrics: Metrics }) {
   );
 
   createEffect(
-    () => store.composers().length,
-    (now, before = 0) => {
-      if (now < before) {
+    () => store.composers(),
+    (now, before = []) => {
+      view.setTargets(now.filter((c) => !c.fileLevel).map((c) => c.target));
+      if (now.length !== before.length) {
         view.clearSelection();
+      }
+      if (now.length < before.length) {
         view.root.focus({ preventScroll: true });
       }
     },

@@ -132,6 +132,25 @@
   cursor: pointer;
 }
 
+/* The lines that a comment is about. */
+.aimed {
+  background: var(--context-aimed);
+  font-weight: 600;
+}
+
+.aimed.add {
+  background: var(--add-aimed);
+}
+
+.aimed.del {
+  background: var(--del-aimed);
+}
+
+.aimed > .num {
+  color: var(--ink);
+  font-weight: 700;
+}
+
 .code .w {
   border-radius: 2px;
   background: var(--word-mark);
@@ -207,5 +226,6 @@
 
 .caret-word {
   position: absolute;
+  margin-top: var(--word-top);
   border-bottom: 1.5px solid var(--ink);
 }

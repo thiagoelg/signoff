@@ -356,6 +356,11 @@ export abstract class TextSurface<R extends Row> {
     }
   }
 
+  /** The first and last row that the border of the cursor goes around. */
+  protected rowsAround(cursor: Point<R>): [first: R, last: R] {
+    return [cursor.row, cursor.row];
+  }
+
   private placeCursor(): void {
     const at = this.cursor;
     const text = at && this.textOf(at.row, at.pane);
@@ -363,8 +368,10 @@ export abstract class TextSurface<R extends Row> {
     if (!at) {
       return;
     }
-    this.cursorMark.style.top = `${at.row.top}px`;
-    this.cursorMark.style.height = `${at.row.height}px`;
+    const [first, last] = this.rowsAround(at);
+    this.cursorMark.style.top = `${first.top}px`;
+    this.cursorMark.style.height = `${last.top + last.height - first.top}px`;
+    this.cursorMark.style.setProperty("--word-top", `${at.row.top - first.top}px`);
     const word = text ? wordAt(text, at.unit) : undefined;
     this.cursorMark.innerHTML =
       word && text ? this.boxes(at.row, text, at.pane, word.start, word.end, "caret-word") : "";
@@ -680,7 +687,7 @@ export abstract class TextSurface<R extends Row> {
 
   // Selection.
 
-  private ordered(): [Point<R>, Point<R>] | null {
+  protected ordered(): [Point<R>, Point<R>] | null {
     if (!this.selection) {
       return null;
     }

@@ -9,7 +9,7 @@ import {
   type SurfaceEvents,
   TextSurface,
 } from "~/text";
-import { FileModel, type Gap, type Line, splitRows, unifiedRows } from "./model";
+import { FileModel, type Gap, type Line, numberOf, splitRows, unifiedRows } from "./model";
 import "./diff.css";
 import {
   type DiffRow,
@@ -90,6 +90,9 @@ export class DiffView extends TextSurface<DiffRow> {
   private files: FileModel[] = [];
   private fileRows = new Map<FileModel, DiffRow[]>();
   private widgets = new Map<string, Widget[]>();
+  private targets: readonly LineTarget[] = [];
+  private aimed = new Map<DiffRow, Side | "BOTH">();
+  private ranges: [first: DiffRow, last: DiffRow][] = [];
   private hosts = new Map<string, WidgetHost>();
   private split = true;
   private geometry: Geometry = { split: true, width: 0, numberWidth: 0, signWidth: 0, charWidth: 0, tab: 4 };
@@ -229,6 +232,38 @@ export class DiffView extends TextSurface<DiffRow> {
     }
   }
 
+  /** Highlights the lines that the open comment boxes are about. */
+  setTargets(targets: readonly LineTarget[]): void {
+    this.targets = targets;
+    this.findAimed();
+    this.repaint();
+  }
+
+  private findAimed(): void {
+    this.aimed.clear();
+    this.ranges = [];
+    for (const { path, side, line, startSide, startLine } of this.targets) {
+      const file = this.file(path);
+      const rows = (file && this.fileRows.get(file)) ?? [];
+      const last = line > 0 ? this.findRow(path, side, line) : undefined;
+      if (!last) {
+        continue;
+      }
+      const first = (startLine > 0 && this.findRow(path, startSide, startLine)) || last;
+      this.ranges.push([first, last]);
+      for (const row of rows.slice(rows.indexOf(first), rows.indexOf(last) + 1)) {
+        if (row.type !== "line") {
+          continue;
+        }
+        if (startSide !== side) {
+          this.aimed.set(row, "BOTH");
+        } else if ([row.left, row.right].some((l) => l && numberOf(l, side) > 0)) {
+          this.aimed.set(row, side);
+        }
+      }
+    }
+  }
+
   setCollapsed(path: string, collapsed: boolean): void {
     const file = this.file(path);
     if (!file || file.collapsed === collapsed) {
@@ -328,6 +363,7 @@ export class DiffView extends TextSurface<DiffRow> {
         all.push(row);
       }
     }
+    this.findAimed();
     this.setRows(all);
   }
 
@@ -462,6 +498,14 @@ export class DiffView extends TextSurface<DiffRow> {
     const inner = document.createElement("div");
     inner.className = "widget-inner";
     el.append(inner);
+    // The border shows which lines the comment in progress is about.
+    el.addEventListener("focusin", () => {
+      const above = this.rows.slice(0, this.rows.indexOf(row)).findLast((r) => r.type === "line");
+      const side = above && this.aimed.get(above);
+      if (above && side && above !== this.cursor?.row) {
+        this.setCursor(this.pointIn(above, side === "LEFT" ? 0 : 1));
+      }
+    });
     const unmount = w.mount(inner);
     const observer = new ResizeObserver(() => {
       const height = inner.offsetHeight;
@@ -656,9 +700,28 @@ export class DiffView extends TextSurface<DiffRow> {
     }
   }
 
-  /** Keeps the comment button in view at the end of a selection. */
+  /** The border shows what a comment covers: the selected lines, or those of the open comment box at the cursor. */
+  protected override rowsAround(cursor: Point<DiffRow>): [first: DiffRow, last: DiffRow] {
+    const selected = this.ordered();
+    if (selected && selected[0].row.file === selected[1].row.file) {
+      return [selected[0].row, selected[1].row];
+    }
+    const { top } = cursor.row;
+    return (
+      this.ranges.find(([, last]) => last === cursor.row) ??
+      this.ranges.find(([first, last]) => first.top <= top && top <= last.top) ?? [cursor.row, cursor.row]
+    );
+  }
+
   protected override decorate(row: DiffRow, el: HTMLElement): void {
     super.decorate(row, el);
+    const aimed = this.aimed.get(row);
+    const halves = el.querySelectorAll(":scope > .half");
+    for (const [i, half] of halves.entries()) {
+      const side = halves.length === 1 ? aimed : i === 0 ? "LEFT" : "RIGHT";
+      half.classList.toggle("aimed", aimed !== undefined && (aimed === "BOTH" || aimed === side));
+    }
+    // Keeps the comment button in view at the end of a selection.
     const end = this.selectionEnd();
     if (row === end?.row) {
       el.dataset.selectionEnd = String(end.pane);

@@ -12,6 +12,8 @@ export interface Line {
 }
 
 /** A row pairs the old and the new version of a line. Context lines are the same object on both sides. */
+export const numberOf = (line: Line, side: Side): number => (side === "LEFT" ? line.old : line.new);
+
 export interface LinePair {
   left: Line | null;
   right: Line | null;
