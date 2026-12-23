@@ -6,28 +6,11 @@ import (
 	"path"
 	"strings"
 	"sync"
-	"unicode"
-	"unicode/utf8"
 
 	"github.com/alecthomas/chroma/v2"
 	"github.com/alecthomas/chroma/v2/lexers"
 
 	"github.com/thiagoelg/signoff/internal/core"
-)
-
-// Token classes. The web UI maps the numbers to colors.
-const (
-	plain = iota
-	keyword
-	str
-	comment
-	number
-	function
-	typeName
-	constant
-	attribute
-	inserted
-	deleted
 )
 
 const (
@@ -88,9 +71,10 @@ func Text(file, text string) core.Tokens {
 		return nil
 	}
 	tokens := it.Tokens()
+	c := newClassifier(lexer.Config().Name, tokens)
 	b := builder{lines: core.Tokens{nil}}
 	for i, t := range tokens {
-		b.add(t.Value, classify(tokens, i))
+		b.add(t.Value, c.next(i))
 	}
 	return b.lines
 }
@@ -134,53 +118,6 @@ func lexerFor(file string) chroma.Lexer {
 	}
 	lexerCache.Store(key, lexer)
 	return lexer
-}
-
-func classify(tokens []chroma.Token, i int) int {
-	t := tokens[i]
-	switch {
-	case t.Type.InCategory(chroma.Comment):
-		return comment
-	case t.Type == chroma.KeywordType:
-		return typeName
-	case t.Type == chroma.KeywordConstant:
-		return constant
-	case t.Type.InCategory(chroma.Keyword) || t.Type == chroma.OperatorWord:
-		return keyword
-	case t.Type.InSubCategory(chroma.LiteralString):
-		return str
-	case t.Type.InSubCategory(chroma.LiteralNumber):
-		return number
-	case t.Type == chroma.GenericInserted:
-		return inserted
-	case t.Type == chroma.GenericDeleted:
-		return deleted
-	case t.Type == chroma.GenericHeading || t.Type == chroma.GenericSubheading:
-		return keyword
-	case !t.Type.InCategory(chroma.Name):
-		return plain
-	}
-	switch t.Type {
-	case chroma.NameFunction, chroma.NameFunctionMagic:
-		return function
-	case chroma.NameClass, chroma.NameNamespace, chroma.NameException:
-		return typeName
-	case chroma.NameTag, chroma.NameAttribute, chroma.NameDecorator, chroma.NameProperty:
-		return attribute
-	}
-	if i+1 < len(tokens) && strings.HasPrefix(tokens[i+1].Value, "(") {
-		return function
-	}
-	if t.Type == chroma.NameBuiltin || t.Type == chroma.NameConstant || t.Type == chroma.NameBuiltinPseudo {
-		return constant
-	}
-	if first, _ := utf8.DecodeRuneInString(t.Value); unicode.IsUpper(first) {
-		if len(t.Value) > 1 && strings.ToUpper(t.Value) == t.Value {
-			return constant
-		}
-		return typeName
-	}
-	return plain
 }
 
 type builder struct {
