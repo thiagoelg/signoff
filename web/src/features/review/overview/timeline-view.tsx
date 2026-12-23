@@ -1,6 +1,7 @@
-import { createSignal, For, type JSX, Match, Show, Switch } from "solid-js";
+import type { JSX } from "@solidjs/web";
+import { createSignal, For, Match, Show, Switch } from "solid-js";
 import type { Comment, Commit, Thread } from "~/api";
-import { Age, Avatar, Button, CommitDot, Composer, ForId, StatusText, Timeline, TimelineItem } from "~/ui";
+import { Age, Avatar, Button, CommitDot, Composer, StatusText, Timeline, TimelineItem } from "~/ui";
 import type { Navigator } from "../navigator";
 import type { ReviewStore } from "../store";
 import { CommentView, previewOf } from "../thread/comment";
@@ -24,7 +25,9 @@ export function TimelineView(props: Props) {
     props.store.pull()?.reviewers.find((r) => r.login === viewer()) ?? { login: viewer(), avatar: "" };
   return (
     <Timeline label="Timeline">
-      <ForId each={props.state.events()}>{(event) => <Event {...props} event={event()} />}</ForId>
+      <For each={props.state.events()} keyed={(x) => x.id}>
+        {(event) => <Event {...props} event={event()} />}
+      </For>
       <TimelineItem mark={<Avatar actor={avatar()} size={20} />}>
         <div ref={props.state.setCommentBox}>
           <Show when={newComment()} keyed>
@@ -128,7 +131,7 @@ function Threads(props: Props & { threads: Thread[] }) {
   return (
     <Show when={props.threads.length > 0}>
       <div class={s.threads}>
-        <ForId each={props.threads}>
+        <For each={props.threads} keyed={(x) => x.id}>
           {(t) => (
             <ThreadCard
               store={props.store}
@@ -140,7 +143,7 @@ function Threads(props: Props & { threads: Thread[] }) {
               onShow={() => props.onThread(t())}
             />
           )}
-        </ForId>
+        </For>
       </div>
     </Show>
   );

@@ -1,4 +1,5 @@
-import { type JSX, Match, Show, Switch } from "solid-js";
+import type { JSX } from "@solidjs/web";
+import { Match, Show, Switch } from "solid-js";
 import type { PRSummary } from "~/api";
 import { hostNames, routeTo } from "~/state";
 import { Age, Avatar, CheckIcon, HostTag, Icon, IconButton, LineCount, MiddleClip, StatusText } from "~/ui";
@@ -30,8 +31,7 @@ export function Card(props: Props) {
       fallback={
         <button
           type="button"
-          class={s.card}
-          classList={{ [s.active]: props.active }}
+          class={[s.card, { [s.active]: props.active }]}
           data-card={props.id}
           onFocus={props.onSelect}
           onContextMenu={onMenu}
@@ -43,16 +43,18 @@ export function Card(props: Props) {
     >
       {(pull) => (
         <a
-          class={s.card}
-          classList={{
-            [s.active]: props.active,
-            [s.dragged]: isDragged(),
-            [s.dropBefore]: target()?.before === props.id,
-            [s.done]: pull().state !== "OPEN",
-          }}
+          class={[
+            s.card,
+            {
+              [s.active]: props.active,
+              [s.dragged]: isDragged(),
+              [s.dropBefore]: target()?.before === props.id,
+              [s.done]: pull().state !== "OPEN",
+            },
+          ]}
           href={routeTo(pull())}
           data-card={props.id}
-          draggable={true}
+          draggable={`${true}`}
           onDragStart={(e) => startDrag(e, { type: "card", key: props.id })}
           onDragEnd={endDrag}
           onFocus={props.onSelect}

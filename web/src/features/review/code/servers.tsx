@@ -1,4 +1,5 @@
-import { createResource, For, onCleanup, Show } from "solid-js";
+import { createSignal, For, onSettled, Show } from "solid-js";
+import type { ServerStatus } from "~/api";
 import { changeSettings, currentSettings, saveSettings } from "~/state";
 import { Button, Choice, Dialog, Fact, type Status, toastError } from "~/ui";
 import type { ReviewStore } from "../store";
@@ -16,17 +17,21 @@ const STATES: Record<string, [Status, string]> = {
 
 /** Shows which language servers help with this repository and lets the user trust it. */
 export function ServersDialog(props: { store: ReviewStore; onClose: () => void }) {
-  const [servers, { refetch }] = createResource(() => props.store.api.servers());
+  const [servers, setServers] = createSignal<ServerStatus[]>();
   const key = () => `${props.store.ref.host}/${props.store.ref.owner}/${props.store.ref.repo}`;
   const trusted = () => currentSettings().trustedRepos.includes(key());
-  const refresh = setInterval(refetch, REFRESH_INTERVAL);
-  onCleanup(() => clearInterval(refresh));
+  const refresh = () => props.store.api.servers().then(setServers, () => {});
+  onSettled(() => {
+    void refresh();
+    const timer = setInterval(refresh, REFRESH_INTERVAL);
+    return () => clearInterval(timer);
+  });
   const setTrust = async (trust: boolean) => {
     const others = currentSettings().trustedRepos.filter((r) => r !== key());
     changeSettings({ trustedRepos: trust ? [...others, key()] : others });
     await saveSettings();
     await props.store.api.prepare().catch(toastError);
-    await refetch();
+    await refresh();
   };
   const needsTrust = () => (servers() ?? []).some((s) => s.state === "untrusted") || trusted();
   return (
@@ -36,7 +41,7 @@ export function ServersDialog(props: { store: ReviewStore; onClose: () => void }
       footer={
         <>
           <span class="spacer" />
-          <Button icon="refresh" onClick={() => refetch()}>
+          <Button icon="refresh" onClick={refresh}>
             Refresh
           </Button>
           <Button variant="solid" onClick={props.onClose}>

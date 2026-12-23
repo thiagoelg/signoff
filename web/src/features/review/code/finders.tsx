@@ -1,4 +1,4 @@
-import { createMemo, createResource, createSignal, onCleanup, Show } from "solid-js";
+import { createDeferred, createMemo, createSignal, onCleanup, Show } from "solid-js";
 import type { Symbol as CodeSymbol, Location } from "~/api";
 import { fuzzyFilter } from "~/lib/fuzzy";
 import { isMac } from "~/lib/keys";
@@ -21,7 +21,9 @@ interface Props {
 /** Finds any file of the repository. Files of the pull request come first and open in the diff. */
 export function FileFinder(props: Props) {
   const [query, setQuery] = createSignal("");
-  const [paths] = createResource(() => props.store.api.paths().catch(() => []));
+  const paths = createDeferred<string[] | undefined>(() => props.store.api.paths().catch(() => []), {
+    loadingValue: undefined,
+  });
   const changed = createMemo(() => new Set(props.store.order()));
   const others = createMemo(() => (paths() ?? []).filter((p) => !changed().has(p)));
   const items = createMemo(() => {
@@ -35,7 +37,7 @@ export function FileFinder(props: Props) {
       placeholder="Go to file"
       onQuery={setQuery}
       items={items()}
-      busy={paths.loading}
+      busy={!paths()}
       empty="No file matches."
       onClose={props.onClose}
       onPick={({ item }, modified) => {

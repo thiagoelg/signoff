@@ -15,7 +15,7 @@ export interface Command {
 
 const SEQUENCE_TIMEOUT = 900;
 
-const [sources, setSources] = createSignal<Accessor<Command[]>[]>([]);
+const [sources, setSources] = createSignal<Accessor<Command[]>[]>([], { ownedWrite: true });
 
 /** All commands of the current screen. Later registrations win when keys collide. */
 export const commands = createMemo(() => sources().flatMap((s) => s()));

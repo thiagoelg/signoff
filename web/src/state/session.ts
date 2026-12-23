@@ -1,5 +1,4 @@
-import { createEffect, createRoot, createSignal } from "solid-js";
-import { createStore } from "solid-js/store";
+import { createEffect, createRoot, createSignal, createStore, flush, snapshot } from "solid-js";
 import { api, type Boot, type PRSummary, type Settings } from "~/api";
 import { toastError } from "~/ui";
 
@@ -10,6 +9,11 @@ const [boot, setBoot] = createSignal<Boot>();
 const [settings, setSettings] = createStore({} as Settings);
 let saveTimer = 0;
 
+const changeStore = (change: Partial<Settings>) =>
+  setSettings((all) => {
+    Object.assign(all, change);
+  });
+
 export { boot };
 
 /** The settings. Call only after startSession() has finished. */
@@ -19,21 +23,25 @@ export const hostNames = (): string[] => boot()?.hosts.map((h) => h.name) ?? [];
 
 export async function startSession(): Promise<void> {
   const b = await api.boot();
-  setSettings(b.settings);
-  setBoot(b);
+  flush(() => {
+    changeStore(b.settings);
+    setBoot(b);
+  });
   createRoot(() => {
     const dark = matchMedia("(prefers-color-scheme: dark)");
     const [systemDark, setSystemDark] = createSignal(dark.matches);
     dark.addEventListener("change", () => setSystemDark(dark.matches));
-    createEffect(() => {
-      const { theme } = currentSettings();
-      document.documentElement.dataset.theme = theme === "system" ? (systemDark() ? "dark" : "light") : theme;
-    });
+    createEffect(
+      () => (settings.theme === "system" ? (systemDark() ? "dark" : "light") : settings.theme),
+      (theme) => {
+        document.documentElement.dataset.theme = theme;
+      },
+    );
   });
 }
 
 export function changeSettings(change: Partial<Settings>): void {
-  setSettings(change);
+  changeStore(change);
   clearTimeout(saveTimer);
   saveTimer = window.setTimeout(saveSettings, SAVE_DELAY);
 }
@@ -41,7 +49,9 @@ export function changeSettings(change: Partial<Settings>): void {
 /** Saves at once, for callers that need the server to know the change. */
 export async function saveSettings(): Promise<void> {
   clearTimeout(saveTimer);
-  await api.saveSettings(currentSettings()).catch(toastError);
+  // Without this, a change from the same moment is not in the store yet.
+  flush();
+  await api.saveSettings(snapshot(settings)).catch(toastError);
 }
 
 /** The pull request on the screen, once it has loaded. */

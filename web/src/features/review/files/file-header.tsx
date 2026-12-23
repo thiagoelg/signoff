@@ -30,7 +30,7 @@ export function FileHeader(props: Props) {
       <button
         type="button"
         class={s.name}
-        aria-expanded={!props.collapsed}
+        aria-expanded={`${!props.collapsed}`}
         data-hint={props.collapsed ? "Unfold the file" : "Fold the file"}
         data-keys="z"
         onClick={() => props.onFold()}

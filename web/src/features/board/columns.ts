@@ -145,7 +145,7 @@ export function moveColumn(columns: readonly Column[], id: string, to: number): 
   return columns.toSpliced(from, 1).toSpliced(to, 0, columns[from]);
 }
 
-export const NARROWEST_COLUMN = 206;
+const NARROWEST_COLUMN = 206;
 
 /**
  * Moves the border on the right of the column at `index`. The next column gives and takes the

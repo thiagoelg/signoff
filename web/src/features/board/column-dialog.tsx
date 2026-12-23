@@ -1,5 +1,6 @@
-import { createEffect, createResource, createSignal, For, onCleanup, onMount, Show } from "solid-js";
+import { createDeferred, createSignal, For, isPending, onSettled, Show } from "solid-js";
 import type { Column } from "~/api";
+import { createDebounced } from "~/lib/debounced";
 import { searchEverywhere } from "~/state";
 import { Button, Dialog, Field } from "~/ui";
 import s from "./column-dialog.module.css";
@@ -16,33 +17,31 @@ const IDEAS = [
   { title: "One repository", query: "is:open repo:owner/name sort:updated-desc" },
 ];
 
-export function ColumnDialog(props: { column?: Column; onSaved: (id: string) => void; onClose: () => void }) {
-  let first!: HTMLInputElement;
-  const [title, setTitle] = createSignal(props.column?.title ?? "");
-  const [query, setQuery] = createSignal(props.column?.query ?? "");
-  const [counted, setCounted] = createSignal("");
-  onMount(() => first.focus());
-  createEffect(() => {
-    const text = query().trim();
-    const timer = setTimeout(() => setCounted(text), COUNT_DELAY);
-    onCleanup(() => clearTimeout(timer));
-  });
-  const [count] = createResource(counted, async (text) => {
-    const n = (await searchEverywhere(text, new AbortController().signal)).length;
+async function describeCount(query: string): Promise<string> {
+  try {
+    const n = (await searchEverywhere(query, new AbortController().signal)).length;
     return n === 0
       ? "Finds nothing right now."
       : n === 1
         ? "Finds 1 pull request."
         : `Finds ${n >= PAGE ? "50 or more" : n} pull requests.`;
-  });
+  } catch {
+    return "GitHub did not accept this search.";
+  }
+}
+
+export function ColumnDialog(props: { column?: Column; onSaved: (id: string) => void; onClose: () => void }) {
+  let first!: HTMLInputElement;
+  const [title, setTitle] = createSignal(props.column?.title ?? "");
+  const [query, setQuery] = createSignal(props.column?.query ?? "");
+  const counted = createDebounced(() => query().trim(), COUNT_DELAY);
+  onSettled(() => first.focus());
+  const count = createDeferred(() => (counted() ? describeCount(counted()) : ""), { loadingValue: "" });
   const hint = () => {
     if (!query().trim()) {
       return "Without a search, the column holds only the cards you put in it.";
     }
-    if (count.loading || counted() !== query().trim()) {
-      return "Searching…";
-    }
-    return count.error ? "GitHub did not accept this search." : (count.latest ?? "");
+    return isPending(count) || !count() || counted() !== query().trim() ? "Searching…" : count();
   };
   const ideas = () => [...defaultColumns().filter((c) => c.query), ...IDEAS];
   const save = () => {
@@ -100,7 +99,7 @@ export function ColumnDialog(props: { column?: Column; onSaved: (id: string) => 
           class="mono"
           value={query()}
           placeholder="is:open repo:owner/name label:bug"
-          spellcheck={false}
+          spellcheck="false"
           onInput={(e) => setQuery(e.currentTarget.value)}
           onKeyDown={saveOnEnter}
         />

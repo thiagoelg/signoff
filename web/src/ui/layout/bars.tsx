@@ -1,4 +1,5 @@
-import { For, type JSX, Show } from "solid-js";
+import type { JSX } from "@solidjs/web";
+import { For, Show } from "solid-js";
 import { Kbd } from "../action/kbd";
 import s from "./bars.module.css";
 
@@ -27,7 +28,7 @@ export function StatusBar(props: {
 /** A message across the page that stays until its cause is gone. */
 export function Banner(props: { bad?: boolean; action?: JSX.Element; children: JSX.Element }) {
   return (
-    <div class={s.banner} classList={{ [s.bad]: props.bad }} role="status">
+    <div class={[s.banner, { [s.bad]: props.bad }]} role="status">
       <span class="clip">{props.children}</span>
       <Show when={props.action}>{props.action}</Show>
     </div>
@@ -36,7 +37,7 @@ export function Banner(props: { bad?: boolean; action?: JSX.Element; children: J
 
 /** Runs along the top of the window while something loads. */
 export function BusyLine(props: { busy: boolean }) {
-  return <div class={s.busy} classList={{ [s.on]: props.busy }} />;
+  return <div class={[s.busy, { [s.on]: props.busy }]} />;
 }
 
 /** How much of something is done, as a thin line. */

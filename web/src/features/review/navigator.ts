@@ -1,4 +1,4 @@
-import { batch, createSignal } from "solid-js";
+import { createSignal, flush } from "solid-js";
 import type { CodeAnswer, CodeQuery, Location, MovedTo, Side } from "~/api";
 import { toast, toastError } from "~/ui";
 import type { Range, ReviewStore } from "./store";
@@ -53,7 +53,8 @@ export function createNavigator(store: ReviewStore, diff: DiffAccess) {
 
   const enterDiff = () => {
     inCode = false;
-    setPage("files");
+    // The diff cannot take the focus while it is hidden.
+    flush(() => setPage("files"));
     diff.focus();
   };
 
@@ -63,11 +64,9 @@ export function createNavigator(store: ReviewStore, diff: DiffAccess) {
   };
   const showCode = (path: string, line: number, unit: number) => {
     inCode = true;
-    batch(() => {
-      setCode({ path, line, unit });
-      setCodeOpen(true);
-      setPage("files");
-    });
+    setCode({ path, line, unit });
+    setCodeOpen(true);
+    setPage("files");
   };
 
   const show = (p: Place) => {
@@ -177,14 +176,12 @@ export function createNavigator(store: ReviewStore, diff: DiffAccess) {
   };
 
   const showResults = (r: Results, preview = r.answer.locations[0]) => {
-    batch(() => {
-      setResults(r);
-      if (!code()) {
-        setCode({ path: preview.path, line: preview.line, unit: preview.column });
-      }
-      setCodeOpen(true);
-      setPage("files");
-    });
+    setResults(r);
+    if (!code()) {
+      setCode({ path: preview.path, line: preview.line, unit: preview.column });
+    }
+    setCodeOpen(true);
+    setPage("files");
   };
 
   return {

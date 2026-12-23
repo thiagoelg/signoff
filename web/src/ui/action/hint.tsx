@@ -1,5 +1,5 @@
-import { createSignal, onCleanup, onMount, Show } from "solid-js";
-import { Portal } from "solid-js/web";
+import { Portal } from "@solidjs/web";
+import { createSignal, flush, onSettled, Show } from "solid-js";
 import s from "./hint.module.css";
 import { Kbd } from "./kbd";
 
@@ -38,7 +38,7 @@ export function HintHost() {
     if (!text || !target.isConnected) {
       return;
     }
-    setShown({ text, keys: target.dataset.keys });
+    flush(() => setShown({ text, keys: target.dataset.keys }));
     if (el) {
       const { width, height } = el.getBoundingClientRect();
       const { left, bottom, top } = target.getBoundingClientRect();
@@ -64,7 +64,7 @@ export function HintHost() {
       onOver(e);
     }
   };
-  onMount(() => {
+  onSettled(() => {
     const events = [
       ["pointerover", onOver],
       ["focusin", onFocus],
@@ -76,12 +76,12 @@ export function HintHost() {
     for (const [name, listener] of events) {
       document.addEventListener(name, listener as EventListener, { capture: true, passive: true });
     }
-    onCleanup(() => {
+    return () => {
       clearTimeout(timer);
       for (const [name, listener] of events) {
         document.removeEventListener(name, listener as EventListener, { capture: true });
       }
-    });
+    };
   });
   return (
     <Show when={shown()}>

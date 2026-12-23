@@ -1,4 +1,4 @@
-import { createEffect, createMemo, createSignal, For, on, onCleanup, onMount, Show } from "solid-js";
+import { createEffect, createMemo, createSignal, For, onSettled, Show } from "solid-js";
 import type { Column, PRRef, PRSummary } from "~/api";
 import { fuzzyMatch } from "~/lib/fuzzy";
 import {
@@ -51,7 +51,8 @@ import {
   resetColumnWidths,
   resetOrder,
   restoreColumns,
-  settleMergedCards,
+  saveColumns,
+  settledColumns,
   shownColumns,
   showSearchResults,
   trackedColumn,
@@ -89,18 +90,24 @@ export function BoardScreen() {
   const [overlay, setOverlay] = createSignal<Overlay | null>(null);
   let search: AbortController | undefined;
 
-  document.title = "Signoff";
-  void refreshBoards();
-  const timer = setInterval(() => !document.hidden && refreshBoards(), REFRESH);
-  onCleanup(() => {
-    clearInterval(timer);
-    search?.abort();
-    showSearchResults(undefined);
+  onSettled(() => {
+    document.title = "Signoff";
+    // The board handles the keys, so the page itself must not keep an old focus.
+    (document.activeElement as HTMLElement | null)?.blur();
+    void refreshBoards();
+    const timer = setInterval(() => !document.hidden && refreshBoards(), REFRESH);
+    return () => {
+      clearInterval(timer);
+      search?.abort();
+      showSearchResults(undefined);
+    };
   });
-  // The board handles the keys, so the page itself must not keep an old focus.
-  onMount(() => (document.activeElement as HTMLElement | null)?.blur());
 
-  createEffect(settleMergedCards);
+  createEffect(settledColumns, (settled) => {
+    if (settled) {
+      saveColumns(settled);
+    }
+  });
 
   const visible = createMemo(() => {
     const q = filter().trim();
@@ -131,9 +138,13 @@ export function BoardScreen() {
   };
   const cardElement = (key: string) => board?.querySelector<HTMLElement>(`[data-card="${CSS.escape(key)}"]`);
   createEffect(
-    on(selected, (c) => c && cardElement(c.key)?.scrollIntoView({ block: "nearest", inline: "nearest" }), {
-      defer: true,
-    }),
+    selected,
+    (c) => {
+      if (c) {
+        cardElement(c.key)?.scrollIntoView({ block: "nearest", inline: "nearest" });
+      }
+    },
+    { defer: true },
   );
 
   const move = (delta: number) => () => {
@@ -591,40 +602,31 @@ export function BoardScreen() {
               }
             }}
           >
-            <For each={visible().map((v) => v.column.id)}>
-              {(id, index) => {
-                let last = visible().find((v) => v.column.id === id)!;
-                const shown = createMemo(() => {
-                  // A deleted column renders once more before it goes away.
-                  last = visible().find((v) => v.column.id === id) ?? last;
-                  return last;
-                });
-                return (
-                  <ColumnView
-                    column={shown().column}
-                    cards={shown().cards}
-                    filtered={shown().filtered}
-                    first={index() === 0}
-                    selected={current()?.column === id ? current()?.key : undefined}
-                    onSelect={(key) => setSelected({ column: id, key })}
-                    onOpen={(key) => openCard(id, key)}
-                    onCardMenu={(key, at) => cardMenu(id, key, at)}
-                    onColumnMenu={(at) => columnMenu(id, at)}
-                    onTrack={() => setOverlay({ type: "track", column: id })}
-                    onResize={
-                      canResize() && index() < columns().length - 1
-                        ? () => startResize(board, index())
-                        : undefined
-                    }
-                    onClose={clear}
-                  />
-                );
-              }}
+            <For each={visible()} keyed={(v) => v.column.id}>
+              {(shown, index) => (
+                <ColumnView
+                  column={shown().column}
+                  cards={shown().cards}
+                  filtered={shown().filtered}
+                  first={index() === 0}
+                  selected={current()?.column === shown().column.id ? current()?.key : undefined}
+                  onSelect={(key) => setSelected({ column: shown().column.id, key })}
+                  onOpen={(key) => openCard(shown().column.id, key)}
+                  onCardMenu={(key, at) => cardMenu(shown().column.id, key, at)}
+                  onColumnMenu={(at) => columnMenu(shown().column.id, at)}
+                  onTrack={() => setOverlay({ type: "track", column: shown().column.id })}
+                  onResize={
+                    canResize() && index() < columns().length - 1
+                      ? () => startResize(board, index())
+                      : undefined
+                  }
+                  onClose={clear}
+                />
+              )}
             </For>
             {/* biome-ignore lint/a11y/noStaticElementInteractions: the button inside does the same */}
             <div
-              class={s.add}
-              classList={{ [s.target]: target()?.column === NEW_COLUMN }}
+              class={[s.add, { [s.target]: target()?.column === NEW_COLUMN }]}
               onDragEnter={onNewColumnDragOver}
               onDragOver={onNewColumnDragOver}
               onDrop={(e) => {

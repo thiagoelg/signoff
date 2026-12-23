@@ -1,4 +1,4 @@
-import { createSignal, For, onMount, Show } from "solid-js";
+import { createSignal, For, onSettled, Show, untrack } from "solid-js";
 import { isMac } from "~/lib/keys";
 import { Button } from "../action/button";
 import { onBack } from "../overlay/back";
@@ -41,7 +41,9 @@ const WRAPS: Record<string, [string, string]> = { b: ["**", "**"], i: ["_", "_"]
 export function Composer(props: Props) {
   let box!: HTMLDivElement;
   let area!: HTMLTextAreaElement;
-  const [body, setBody] = createSignal(props.initial ?? "");
+  // The user edits the text from here on, so a later value must not replace it.
+  const initial = untrack(() => props.initial ?? "");
+  const [body, setBody] = createSignal(initial);
   const [html, setHtml] = createSignal<string | null>(null);
   const [busy, setBusy] = createSignal(false);
   const [mention, setMention] = createSignal<{ start: number; query: string } | null>(null);
@@ -67,7 +69,7 @@ export function Composer(props: Props) {
     setMention(m ? { start: before.length - m[1].length, query: m[1].toLowerCase() } : null);
     setChoice(0);
   };
-  onMount(() => {
+  onSettled(() => {
     // The element gets its size only after it was added to the page.
     requestAnimationFrame(() => {
       grow();
@@ -189,14 +191,15 @@ export function Composer(props: Props) {
   return (
     <div class={s.composer} ref={box}>
       <textarea
-        ref={area}
+        ref={(el) => {
+          area = el;
+          el.value = initial;
+        }}
         rows={props.rows ?? 3}
-        class={s.text}
-        classList={{ [s.code]: /^`{3,}suggestion/m.test(body()) }}
+        class={[s.text, { [s.code]: /^`{3,}suggestion/m.test(body()) }]}
         hidden={html() !== null}
         placeholder={props.placeholder}
         aria-label={props.placeholder}
-        value={props.initial ?? ""}
         onInput={update}
         onKeyDown={onKey}
         onBlur={() => setTimeout(() => setMention(null), 150)}
@@ -207,7 +210,7 @@ export function Composer(props: Props) {
             {(p, i) => (
               <button
                 type="button"
-                classList={{ [s.active]: i() === choice() }}
+                class={{ [s.active]: i() === choice() }}
                 onPointerDown={(e) => {
                   e.preventDefault();
                   insertMention(p);

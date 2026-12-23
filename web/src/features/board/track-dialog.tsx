@@ -1,15 +1,17 @@
 import {
+  type Accessor,
+  createDeferred,
   createEffect,
   createMemo,
-  createResource,
   createSignal,
   For,
-  on,
+  isPending,
   onCleanup,
-  onMount,
+  onSettled,
   Show,
 } from "solid-js";
 import { api, type FollowedRepo, type PRSummary, prKey } from "~/api";
+import { createDebounced } from "~/lib/debounced";
 import { fuzzyFilter } from "~/lib/fuzzy";
 import { changeSettings, currentSettings, hostNames, parsePullLink, saveSettings } from "~/state";
 import {
@@ -73,6 +75,22 @@ async function openPulls(list: FollowedRepo[], text: string, signal: AbortSignal
   return results.flat().sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
 }
 
+/** Loads pull requests for the list. The calling computation stops that when it runs again. */
+async function load(list: FollowedRepo[], text: string): Promise<{ text: string; pulls: PRSummary[] }> {
+  const controller = new AbortController();
+  onCleanup(() => controller.abort());
+  try {
+    const pulls = await openPulls(list, text, controller.signal);
+    remember(pulls);
+    return { text, pulls };
+  } catch (e) {
+    if (!controller.signal.aborted) {
+      toastError(e);
+    }
+    return { text, pulls: [] };
+  }
+}
+
 /** Lists the open pull requests of the repositories the user follows, to put them in a column. */
 export function TrackDialog(props: { column: string; onClose: () => void }) {
   let input!: HTMLInputElement;
@@ -81,63 +99,47 @@ export function TrackDialog(props: { column: string; onClose: () => void }) {
   const [active, setActive] = createSignal(0);
   const [reposLoading, setReposLoading] = createSignal(true);
   const refreshRepos = () => loadRepos().finally(() => setReposLoading(false));
-  void refreshRepos();
-  onMount(() => input.focus());
+  onSettled(() => {
+    void refreshRepos();
+    input.focus();
+  });
 
   const scope = createMemo(() => {
     const key = selectedRepo();
     return key ? repos().filter((r) => repoKey(r) === key) : repos();
   });
-  const [searched, setSearched] = createSignal("");
-  createEffect(() => {
-    const text = query().trim();
-    const isLink = parsePullLink(text, hostNames()) !== null;
-    const timer = setTimeout(
-      () => setSearched(text.length < SHORTEST_SEARCH || isLink ? "" : text),
-      SEARCH_DELAY,
-    );
-    onCleanup(() => clearTimeout(timer));
+  const typed = createDebounced(() => query().trim(), SEARCH_DELAY);
+  const searched = createMemo(() =>
+    typed().length < SHORTEST_SEARCH || parsePullLink(typed(), hostNames()) ? "" : typed(),
+  );
+  const latest = createDeferred(() => (scope().length > 0 ? load(scope(), "") : undefined), {
+    loadingValue: undefined,
   });
-  const running = new Set<AbortController>();
-  onCleanup(() => running.forEach((c) => void c.abort()));
-  const load = async (list: FollowedRepo[], text: string) => {
-    const controller = new AbortController();
-    running.add(controller);
-    try {
-      const pulls = await openPulls(list, text, controller.signal);
-      remember(pulls);
-      return pulls;
-    } catch (e) {
-      if (!controller.signal.aborted) {
-        toastError(e);
-      }
-      return [];
-    } finally {
-      running.delete(controller);
-    }
-  };
-  const [latest] = createResource(
-    () => scope().length > 0 && { list: scope() },
-    ({ list }) => load(list, ""),
-  );
-  const [matching] = createResource(
-    () => searched() !== "" && { list: scope(), text: searched() },
-    async ({ list, text }) => ({ text, pulls: await load(list, text) }),
-  );
-  const busy = () => reposLoading() || latest.loading || matching.loading;
+  const matching = createDeferred(() => (searched() ? load(scope(), searched()) : undefined), {
+    loadingValue: undefined,
+  });
+  const isLoading = (answer: Accessor<unknown>, wanted: boolean) =>
+    isPending(answer) || (wanted && !answer());
+  const busy = () =>
+    reposLoading() || isLoading(latest, scope().length > 0) || isLoading(matching, searched() !== "");
   const rows = createMemo(() => {
     const text = query().trim();
     const known = fuzzyFilter(
       text,
-      latest.latest ?? [],
+      latest()?.pulls ?? [],
       (p) => `${p.owner}/${p.repo}#${p.number} ${p.author.login} ${p.title}`,
       200,
     ).map((h) => h.item);
     const seen = new Set(known.map(prKey));
-    const more = text && matching.latest?.text === text ? matching.latest.pulls : [];
+    const more = text && matching()?.text === text ? matching()!.pulls : [];
     return [...known, ...more.filter((p) => !seen.has(prKey(p)))];
   });
-  createEffect(on([query, selectedRepo], () => setActive(0)));
+  createEffect(
+    () => [query(), selectedRepo()],
+    () => {
+      setActive(0);
+    },
+  );
 
   const title = () => columns().find((c) => c.id === props.column)?.title;
   const isHere = (key: string) => columnOf(key)?.id === props.column;
@@ -233,7 +235,7 @@ export function TrackDialog(props: { column: string; onClose: () => void }) {
           <button
             type="button"
             class={s.repo}
-            aria-pressed={!selectedRepo()}
+            aria-pressed={`${!selectedRepo()}`}
             onClick={() => setSelectedRepo(undefined)}
           >
             <span class="clip">All repositories you follow</span>
@@ -246,7 +248,7 @@ export function TrackDialog(props: { column: string; onClose: () => void }) {
                   <button
                     type="button"
                     class={s.repo}
-                    aria-pressed={selectedRepo() === key}
+                    aria-pressed={`${selectedRepo() === key}`}
                     title={key}
                     onClick={() => setSelectedRepo(key)}
                   >
@@ -270,7 +272,7 @@ export function TrackDialog(props: { column: string; onClose: () => void }) {
             }}
           </For>
           <form class={s.add} onSubmit={addRepo}>
-            <input ref={repoInput} type="text" placeholder="Add owner/name" spellcheck={false} />
+            <input ref={repoInput} type="text" placeholder="Add owner/name" spellcheck="false" />
           </form>
         </nav>
         <Show
@@ -291,9 +293,8 @@ export function TrackDialog(props: { column: string; onClose: () => void }) {
               return (
                 <button
                   type="button"
-                  class={s.pull}
-                  classList={{ [s.active]: active() === index }}
-                  aria-pressed={isHere(key)}
+                  class={[s.pull, { [s.active]: active() === index }]}
+                  aria-pressed={`${isHere(key)}`}
                   onPointerMove={() => setActive(index)}
                   onClick={() => toggle(pull)}
                 >

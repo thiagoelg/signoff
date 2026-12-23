@@ -95,10 +95,12 @@ export function FileTree(props: Props) {
   const folder = (row: FolderRow) => (
     <button
       type="button"
-      class={`${s.row} ${s.folder}`}
-      classList={{ [s.active]: holdsCurrent(row), [s.viewed]: row.files.every(isViewed) }}
+      class={[
+        `${s.row} ${s.folder}`,
+        { [s.active]: holdsCurrent(row), [s.viewed]: row.files.every(isViewed) },
+      ]}
       style={{ "padding-left": `${row.depth * INDENT + 8}px` }}
-      aria-expanded={!collapsed().has(row.key)}
+      aria-expanded={`${!collapsed().has(row.key)}`}
       title={row.path}
       onClick={() => toggle(row.key)}
       onContextMenu={(e) => onMenu(e, row)}
@@ -115,12 +117,14 @@ export function FileTree(props: Props) {
   const file = (row: FileRow) => (
     <button
       type="button"
-      class={s.row}
-      classList={{
-        [s.active]: holdsCurrent(row),
-        [s.viewed]: isViewed(row.path),
-        [s.removed]: row.file.status === "removed",
-      }}
+      class={[
+        s.row,
+        {
+          [s.active]: holdsCurrent(row),
+          [s.viewed]: isViewed(row.path),
+          [s.removed]: row.file.status === "removed",
+        },
+      ]}
       style={{ "padding-left": `${row.depth * INDENT + 8}px` }}
       title={`${row.path} (${row.file.status})`}
       onClick={() => props.onOpen(row.path)}

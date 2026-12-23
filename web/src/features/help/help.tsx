@@ -1,4 +1,5 @@
-import { For, type JSX } from "solid-js";
+import type { JSX } from "@solidjs/web";
+import { For } from "solid-js";
 import { type Command, commands } from "~/state";
 import { Dialog, Kbd } from "~/ui";
 import s from "./help.module.css";

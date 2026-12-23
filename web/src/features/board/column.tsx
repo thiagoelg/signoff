@@ -89,15 +89,17 @@ export function ColumnView(props: Props) {
 
   return (
     <section
-      class={s.column}
-      classList={{
-        [s.first]: props.first,
-        [s.target]: isTarget(),
-        [s.dragged]: isDragged(),
-        [s.gapBefore]: isBesideGap(0),
-        // Only the last column shows the gap after it. The others leave that to their neighbor.
-        [s.gapAfter]: gap() === columns().length && isBesideGap(1),
-      }}
+      class={[
+        s.column,
+        {
+          [s.first]: props.first,
+          [s.target]: isTarget(),
+          [s.dragged]: isDragged(),
+          [s.gapBefore]: isBesideGap(0),
+          // Only the last column shows the gap after it. The others leave that to their neighbor.
+          [s.gapAfter]: gap() === columns().length && isBesideGap(1),
+        },
+      ]}
       style={{ "--width": props.column.width }}
       data-column={temporary() ? undefined : props.column.id}
       aria-label={props.column.title}
@@ -108,7 +110,7 @@ export function ColumnView(props: Props) {
       {/* biome-ignore lint/a11y/noStaticElementInteractions: the menu button offers the same actions */}
       <header
         class={s.head}
-        draggable={!temporary()}
+        draggable={`${!temporary()}`}
         onDragStart={(e) => startDrag(e, { type: "column", id: props.column.id })}
         onDragEnd={endDrag}
         onContextMenu={openMenu}

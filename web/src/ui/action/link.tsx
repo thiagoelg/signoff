@@ -1,4 +1,5 @@
-import { type JSX, Show } from "solid-js";
+import type { JSX } from "@solidjs/web";
+import { Show } from "solid-js";
 import { Icon, type IconName } from "../icon/icon";
 import { Kbd } from "./kbd";
 import s from "./link.module.css";
@@ -15,7 +16,7 @@ interface Props {
 
 /** Text that leads somewhere. An action is a button instead. */
 export function Link(props: Props) {
-  const look = () => ({ class: s.link, classList: { mono: props.code } });
+  const look = () => ({ class: [s.link, { mono: props.code }] });
   return (
     <Show
       when={props.href}

@@ -1,18 +1,17 @@
 import {
+  createDeferred,
   createEffect,
   createMemo,
-  createResource,
   createSignal,
   Match,
-  on,
-  onCleanup,
-  onMount,
+  onSettled,
   Show,
   Switch,
+  untrack,
 } from "solid-js";
-import { render } from "solid-js/web";
-import type { CodeQuery, DiffFile, PRRef, ReviewEvent, Thread } from "~/api";
+import type { CodeQuery, Diff, DiffFile, PRRef, ReviewEvent, Thread } from "~/api";
 import { type DiffMatch, type DiffRow, DiffView } from "~/diff";
+import { createMount } from "~/lib/mount";
 import {
   changeSettings,
   currentSettings,
@@ -73,12 +72,17 @@ export function ReviewScreen(props: { pull: PRRef }) {
     family: codeFont(),
     tab: currentSettings().tabSize,
   }));
-  const [metrics] = createResource(font, (f) => measureFont(f.family, f.size, f.tab));
-  return <Show when={metrics.latest}>{(m) => <Screen pull={props.pull} metrics={m()} />}</Show>;
+  const metrics = createDeferred<Metrics | undefined>(
+    () => measureFont(font().family, font().size, font().tab),
+    { loadingValue: undefined },
+  );
+  return <Show when={metrics()}>{(m) => <Screen pull={props.pull} metrics={m()} />}</Show>;
 }
 
 function Screen(props: { pull: PRRef; metrics: Metrics }) {
-  const store = createReviewStore(props.pull);
+  // Another pull request gets a screen of its own.
+  const store = createReviewStore(untrack(() => props.pull));
+  const mount = createMount();
   let host!: HTMLDivElement;
   let codeAccess: CodeAccess | undefined;
   const [treeOpen, setTreeOpen] = createSignal(true);
@@ -108,7 +112,8 @@ function Screen(props: { pull: PRRef; metrics: Metrics }) {
 
   // The diff.
 
-  const view: DiffView = new DiffView(props.metrics, {
+  const metrics = untrack(() => props.metrics);
+  const view: DiffView = new DiffView(metrics, {
     cursor: (at) => {
       setCurrent(at.row.file.path);
       const key = view.widgetsAtCursor().find((k) => k.startsWith("thread:"));
@@ -237,7 +242,7 @@ function Screen(props: { pull: PRRef; metrics: Metrics }) {
 
   const mountHeader = (file: DiffFile, el: HTMLElement, startsCollapsed: boolean) => {
     const [collapsed, setCollapsed] = createSignal(startsCollapsed);
-    const dispose = render(
+    const dispose = mount(
       () => (
         <FileHeader
           store={store}
@@ -279,102 +284,110 @@ function Screen(props: { pull: PRRef; metrics: Metrics }) {
     }),
   );
 
-  onMount(() => {
-    host.append(view.element);
+  onSettled(() => {
     const observer = new ResizeObserver(() => setWidth(host.clientWidth));
     observer.observe(host);
     view.root.addEventListener("focus", () => nav.enter("diff"));
-    onCleanup(() => observer.disconnect());
+    return () => {
+      observer.disconnect();
+      view.destroy();
+      setOpenedPull(undefined);
+      dropToastActions();
+    };
   });
-  createEffect(() => setOpenedPull(store.pull()));
-  onCleanup(() => {
-    setOpenedPull(undefined);
-    dropToastActions();
-    view.destroy();
-  });
-
   createEffect(
-    on(
-      () => props.metrics,
-      (m) => view.setMetrics(m),
-      { defer: true },
-    ),
+    () => store.pull(),
+    (pull) => {
+      setOpenedPull(pull);
+    },
   );
-  createEffect(() => view.setSplit(currentSettings().layout === "split" && width() >= MIN_SPLIT_WIDTH));
 
   createEffect(
-    on([store.diff, store.order], ([diff, order]) => {
-      if (!diff) {
-        return;
+    () => props.metrics,
+    (m) => view.setMetrics(m),
+    { defer: true },
+  );
+  createEffect(
+    () => currentSettings().layout === "split" && width() >= MIN_SPLIT_WIDTH,
+    (split) => view.setSplit(split),
+  );
+
+  const showDiff = (diff: Diff, order: string[]) => {
+    const at = view.cursor && view.lineAt(view.cursor.row, view.cursor.pane);
+    roughTokens = false;
+    view.setDiff(diff, order, (f) => store.viewed().has(f.path) || f.generated);
+    if (at && view.has(at.path)) {
+      if (!view.goTo(at.path, at.side, at.line)) {
+        view.goToFile(at.path);
       }
-      const at = view.cursor && view.lineAt(view.cursor.row, view.cursor.pane);
-      roughTokens = false;
-      view.setDiff(diff, order, (f) => store.viewed().has(f.path) || f.generated);
-      if (at && view.has(at.path)) {
-        if (!view.goTo(at.path, at.side, at.line)) {
-          view.goToFile(at.path);
+    } else if (order[0]) {
+      setCurrent(order[0]);
+    }
+  };
+  const widgets = createWidgets({ store, nav, handles: diffThreads, selected: cursorThread });
+  createEffect(
+    () => ({ diff: store.diff(), order: store.order(), widgets: widgets() }),
+    // The view asks for the current state while it renders, and gets later changes from other effects.
+    (now, before) =>
+      untrack(() => {
+        if (now.diff && (now.diff !== before?.diff || now.order !== before.order)) {
+          showDiff(now.diff, now.order);
         }
-      } else if (order[0]) {
-        setCurrent(order[0]);
-      }
-    }),
+        view.setWidgets(now.widgets);
+      }),
   );
 
   createEffect(
-    on(store.viewed, (now, before) => {
+    () => store.viewed(),
+    (now, before) => {
       for (const path of now) {
         if (!before?.has(path)) {
           view.setCollapsed(path, true);
         }
       }
-    }),
+    },
   );
 
   createEffect(
-    on(nav.page, (page) => {
+    () => nav.page(),
+    (page) => {
       card.hide();
       if (page === "overview") {
         overview.focus();
       }
-    }),
-  );
-
-  const widgets = createWidgets({ store, nav, handles: diffThreads, selected: cursorThread });
-  createEffect(on([widgets, store.diff], ([w]) => view.setWidgets(w)));
-
-  createEffect(
-    on(
-      store.arrivedDrafts,
-      (added) => {
-        const count = added.length === 1 ? "a comment" : `${added.length} comments`;
-        toast(`${added[0].agent} drafted ${count}.`, {
-          action: { label: "Show", run: () => showDraft(added[0].id) },
-        });
-      },
-      { defer: true },
-    ),
+    },
   );
 
   createEffect(
-    on(
-      () => store.composers().length,
-      (now, before = 0) => {
-        if (now < before) {
-          view.clearSelection();
-          view.root.focus({ preventScroll: true });
-        }
-      },
-    ),
+    () => store.arrivedDrafts(),
+    (added) => {
+      const count = added.length === 1 ? "a comment" : `${added.length} comments`;
+      toast(`${added[0].agent} drafted ${count}.`, {
+        action: { label: "Show", run: () => showDraft(added[0].id) },
+      });
+    },
+    { defer: true },
+  );
+
+  createEffect(
+    () => store.composers().length,
+    (now, before = 0) => {
+      if (now < before) {
+        view.clearSelection();
+        view.root.focus({ preventScroll: true });
+      }
+    },
   );
 
   // The mirror allows exact colors, which the first ones were not.
   createEffect(
-    on(store.repo, (r) => {
+    () => store.repo(),
+    (r) => {
       if (roughTokens && (r?.state === "mirrored" || r?.state === "ready")) {
         roughTokens = false;
         view.invalidateTokens();
       }
-    }),
+    },
   );
 
   const showDraft = (id: string) => {
@@ -499,9 +512,16 @@ function Screen(props: { pull: PRRef; metrics: Metrics }) {
             }
           />
           <div class={s.pages}>
-            <div class={s.page} classList={{ [s.away]: nav.page() !== "files" }}>
+            <div class={[s.page, { [s.away]: nav.page() !== "files" }]}>
               <FindBar finder={finder} canLimit onSearchRepo={(text) => nav.search(text)} />
-              <div class={s.diff} ref={host} style={{ "font-size": `${currentSettings().fontSize}px` }} />
+              <div
+                class={s.diff}
+                ref={(el) => {
+                  host = el;
+                  el.append(view.element);
+                }}
+                style={{ "font-size": `${currentSettings().fontSize}px` }}
+              />
               <Show when={store.diff()?.files.length === 0}>
                 <div class={s.cover}>
                   <Empty title="No changes to show">
@@ -513,7 +533,7 @@ function Screen(props: { pull: PRRef; metrics: Metrics }) {
                 <p class={s.loading}>Loading the diff…</p>
               </Show>
             </div>
-            <div class={s.page} classList={{ [s.away]: nav.page() !== "overview" }}>
+            <div class={[s.page, { [s.away]: nav.page() !== "overview" }]}>
               <Overview store={store} nav={nav} state={overview} onThread={showThread} />
               <Show when={!store.pull() && !store.error()}>
                 <p class={s.loading}>Loading the pull request…</p>

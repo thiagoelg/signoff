@@ -1,4 +1,5 @@
-import { type JSX, Show } from "solid-js";
+import type { JSX } from "@solidjs/web";
+import { Show } from "solid-js";
 import s from "./form.module.css";
 
 interface Props {
@@ -38,7 +39,7 @@ export function Choice(props: {
 }) {
   return (
     // biome-ignore lint/a11y/noLabelWithoutControl: the control is passed as a prop
-    <label class={s.choice} classList={{ [s.chosen]: props.chosen, [s.disabled]: props.disabled }}>
+    <label class={[s.choice, { [s.chosen]: props.chosen, [s.disabled]: props.disabled }]}>
       {props.control}
       <span class={s.name}>
         <strong>{props.title}</strong>

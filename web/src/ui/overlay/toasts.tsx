@@ -37,7 +37,7 @@ export function Toasts() {
     <div class={s.toasts} role="status">
       <For each={toasts()}>
         {(t) => (
-          <div class={s.toast} classList={{ [s.error]: t.kind === "error" }}>
+          <div class={[s.toast, { [s.error]: t.kind === "error" }]}>
             <span>{t.text}</span>
             <Show when={t.action}>
               {(a) => (

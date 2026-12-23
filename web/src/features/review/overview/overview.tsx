@@ -34,7 +34,7 @@ export function Overview(props: Props) {
   return (
     <Show when={props.store.pull()}>
       {(pr) => (
-        <div class={s.overview} tabIndex={-1} ref={props.state.setScroller}>
+        <div class={s.overview} tabindex={-1} ref={props.state.setScroller}>
           <div class={s.columns}>
             <div class={s.story}>
               <header class={s.about}>

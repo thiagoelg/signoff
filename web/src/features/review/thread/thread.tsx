@@ -1,17 +1,8 @@
-import {
-  createEffect,
-  createMemo,
-  createResource,
-  createSignal,
-  on,
-  onCleanup,
-  onMount,
-  Show,
-} from "solid-js";
+import { createDeferred, createEffect, createMemo, createSignal, For, onSettled, Show } from "solid-js";
 import type { Thread } from "~/api";
 import { excerptHtml, hunkExcerptHtml } from "~/diff";
 import { currentSettings } from "~/state";
-import { Button, Composer, ForId, IconButton, Link, StatusText } from "~/ui";
+import { Button, Composer, IconButton, Link, StatusText } from "~/ui";
 import type { Navigator } from "../navigator";
 import type { ReviewStore } from "../store";
 import { CommentView, isEditable, previewOf } from "./comment";
@@ -47,15 +38,17 @@ function createThread(props: Props) {
   const [unfolded, setUnfolded] = createSignal<boolean>();
   const [replying, setReplying] = createSignal(false);
   const [editing, setEditing] = createSignal<string>();
-  const open = () => unfolded() ?? !props.thread.resolved;
+  const resolved = createMemo(() => props.thread.resolved);
+  const open = () => unfolded() ?? !resolved();
   createEffect(
-    on(
-      () => props.thread.resolved,
-      () => setUnfolded(undefined),
-      { defer: true },
-    ),
+    resolved,
+    () => {
+      setUnfolded(undefined);
+    },
+    { defer: true },
   );
-  onMount(() => {
+  onSettled(() => {
+    const { handles } = props;
     const { id } = props.thread;
     const handle: ThreadHandle = {
       reply: () => {
@@ -72,12 +65,12 @@ function createThread(props: Props) {
       },
       reveal: () => el.scrollIntoView({ block: "nearest" }),
     };
-    props.handles.set(id, handle);
-    onCleanup(() => {
-      if (props.handles.get(id) === handle) {
-        props.handles.delete(id);
+    handles.set(id, handle);
+    return () => {
+      if (handles.get(id) === handle) {
+        handles.delete(id);
       }
-    });
+    };
   });
   return {
     ref: (element: HTMLElement) => {
@@ -177,7 +170,7 @@ export function DiffThread(props: Props) {
         }
       >
         <div class={s.comments}>
-          <ForId each={props.thread.comments}>
+          <For each={props.thread.comments} keyed={(x) => x.id}>
             {(c) => (
               <CommentView
                 store={props.store}
@@ -195,7 +188,7 @@ export function DiffThread(props: Props) {
                 onEdit={(on) => state.setEditing(on ? c().id : undefined)}
               />
             )}
-          </ForId>
+          </For>
           <Reply {...props} state={state} />
         </div>
       </Show>
@@ -204,10 +197,10 @@ export function DiffThread(props: Props) {
 }
 
 function Excerpt(props: { store: ReviewStore; thread: Thread }) {
-  const [tokens] = createResource(
-    () => (props.thread.outdated ? undefined : props.thread.path),
-    (path) => props.store.tokensOf(path),
-  );
+  const path = createMemo(() => (props.thread.outdated ? undefined : props.thread.path));
+  const tokens = createDeferred(() => (path() ? props.store.tokensOf(path()!) : undefined), {
+    loadingValue: undefined,
+  });
   const html = createMemo(() => {
     const { path, side, line, startLine, outdated, diffHunk } = props.thread;
     const tab = currentSettings().tabSize;
@@ -232,13 +225,12 @@ export function ThreadCard(props: Props & { onSelect: () => void; onShow: () => 
   };
   return (
     <section
-      class={s.thread}
-      classList={{ [s.selected]: props.selected }}
+      class={[s.thread, { [s.selected]: props.selected }]}
       ref={state.ref}
       aria-label={`Thread on ${place()}`}
       onPointerDown={() => props.onSelect()}
     >
-      <header class={s.head} classList={{ [s.closed]: !state.open() }}>
+      <header class={[s.head, { [s.closed]: !state.open() }]}>
         <IconButton
           icon={state.open() ? "chevron" : "closed"}
           size="small"
@@ -262,7 +254,7 @@ export function ThreadCard(props: Props & { onSelect: () => void; onShow: () => 
       <Show when={state.open()}>
         <Excerpt store={props.store} thread={props.thread} />
         <div class={s.comments}>
-          <ForId each={props.thread.comments}>
+          <For each={props.thread.comments} keyed={(x) => x.id}>
             {(c) => (
               <CommentView
                 store={props.store}
@@ -273,7 +265,7 @@ export function ThreadCard(props: Props & { onSelect: () => void; onShow: () => 
                 onEdit={(on) => state.setEditing(on ? c().id : undefined)}
               />
             )}
-          </ForId>
+          </For>
           <Reply {...props} state={state} />
         </div>
       </Show>

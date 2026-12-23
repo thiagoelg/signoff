@@ -15,8 +15,7 @@ export function Age(props: { at: string }) {
 export function LineCount(props: { added: number; removed: number; quiet?: boolean }) {
   return (
     <span
-      class={s.lines}
-      classList={{ [s.quiet]: props.quiet }}
+      class={[s.lines, { [s.quiet]: props.quiet }]}
       title={`${props.added.toLocaleString("en")} lines added, ${props.removed.toLocaleString("en")} removed`}
     >
       <span class={s.added}>+{shortCount(props.added)}</span>

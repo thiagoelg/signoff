@@ -1,4 +1,5 @@
-import { createEffect, createSignal, type JSX, on, Show } from "solid-js";
+import type { JSX } from "@solidjs/web";
+import { createEffect, createSignal, Show } from "solid-js";
 import { api, type Comment } from "~/api";
 import { hostNames, openPull, parsePullLink } from "~/state";
 import {
@@ -54,14 +55,12 @@ export function CommentView(props: Props) {
   const [restored, setRestored] = createSignal<string>();
   const [deleting, setDeleting] = createSignal(false);
   createEffect(
-    on(
-      () => props.editing,
-      (editing) => {
-        if (!editing) {
-          setRestored(undefined);
-        }
-      },
-    ),
+    () => props.editing,
+    (editing) => {
+      if (!editing) {
+        setRestored(undefined);
+      }
+    },
   );
   const change = (body: string | null) =>
     props.store.changeComment(props.comment, body).then(

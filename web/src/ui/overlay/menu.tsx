@@ -1,5 +1,5 @@
-import { createEffect, createSignal, For, onCleanup, onMount, Show } from "solid-js";
-import { Portal } from "solid-js/web";
+import { Portal } from "@solidjs/web";
+import { createEffect, createSignal, For, onSettled, Show } from "solid-js";
 import { Kbd } from "../action/kbd";
 import s from "./menu.module.css";
 
@@ -54,27 +54,31 @@ function Menu(props: { menu: OpenMenu; onClose: () => void }) {
       run(props.menu.items[active()]!);
     }
   };
-  onMount(() => {
-    const outside = (e: Event) => !el.contains(e.target as Node) && props.onClose();
+  onSettled(() => {
+    const close = () => props.onClose();
+    const outside = (e: Event) => !el.contains(e.target as Node) && close();
     window.addEventListener("pointerdown", outside, true);
-    window.addEventListener("blur", props.onClose);
-    onCleanup(() => {
+    window.addEventListener("blur", close);
+    return () => {
       window.removeEventListener("pointerdown", outside, true);
-      window.removeEventListener("blur", props.onClose);
-    });
+      window.removeEventListener("blur", close);
+    };
   });
-  createEffect(() => {
-    const box = el.getBoundingClientRect();
-    el.style.left = `${Math.max(4, Math.min(props.menu.x, window.innerWidth - box.width - 8))}px`;
-    el.style.top = `${Math.max(4, Math.min(props.menu.y, window.innerHeight - box.height - 8))}px`;
-    el.focus();
-  });
+  createEffect(
+    () => props.menu,
+    ({ x, y }) => {
+      const box = el.getBoundingClientRect();
+      el.style.left = `${Math.max(4, Math.min(x, window.innerWidth - box.width - 8))}px`;
+      el.style.top = `${Math.max(4, Math.min(y, window.innerHeight - box.height - 8))}px`;
+      el.focus();
+    },
+  );
   return (
     <Portal>
       <div
         class={s.menu}
         role="menu"
-        tabIndex={-1}
+        tabindex={-1}
         ref={el}
         onKeyDown={onKey}
         onContextMenu={(e) => e.preventDefault()}
@@ -87,8 +91,7 @@ function Menu(props: { menu: OpenMenu; onClose: () => void }) {
                   type="button"
                   role="menuitem"
                   disabled={it().disabled}
-                  class={s.item}
-                  classList={{ [s.active]: active() === i(), [s.danger]: it().danger }}
+                  class={[s.item, { [s.active]: active() === i(), [s.danger]: it().danger }]}
                   onPointerEnter={() => setActive(i())}
                   onClick={() => run(it())}
                 >

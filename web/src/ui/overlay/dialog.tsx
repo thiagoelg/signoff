@@ -1,5 +1,5 @@
-import { type JSX, onCleanup, onMount, Show } from "solid-js";
-import { Portal } from "solid-js/web";
+import { type JSX, Portal } from "@solidjs/web";
+import { onCleanup, onSettled, Show } from "solid-js";
 import { IconButton } from "../action/button";
 import s from "./dialog.module.css";
 
@@ -18,7 +18,7 @@ interface Props {
 export function Dialog(props: Props) {
   let el!: HTMLDivElement;
   const before = document.activeElement as HTMLElement | null;
-  onMount(() => {
+  onSettled(() => {
     if (!el.contains(document.activeElement)) {
       el.focus({ preventScroll: true });
     }
@@ -42,7 +42,7 @@ export function Dialog(props: Props) {
           class={`${s.dialog} ${props.size ? s[props.size] : ""}`}
           ref={el}
           role="dialog"
-          tabIndex={-1}
+          tabindex={-1}
           aria-modal="true"
           aria-label={props.label}
         >

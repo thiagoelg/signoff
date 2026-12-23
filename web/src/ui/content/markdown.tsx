@@ -41,11 +41,14 @@ export function Markdown(props: {
   findFile?: (text: string) => (() => void) | undefined;
 }) {
   let root!: HTMLDivElement;
-  createEffect(() => {
-    if (props.html && props.findFile) {
-      linkFiles(root, props.findFile);
-    }
-  });
+  createEffect(
+    () => ({ html: props.html, findFile: props.findFile }),
+    ({ html, findFile }) => {
+      if (html && findFile) {
+        linkFiles(root, findFile);
+      }
+    },
+  );
   const onClick = (e: MouseEvent) => {
     const link = (e.target as Element).closest("a");
     if (!link?.href) {
@@ -62,8 +65,7 @@ export function Markdown(props: {
   return (
     // biome-ignore lint/a11y: the links inside handle the keyboard themselves
     <div
-      class={s.markdown}
-      classList={{ [s.inline]: props.inline }}
+      class={[s.markdown, { [s.inline]: props.inline }]}
       ref={root}
       onClick={onClick}
       innerHTML={props.html}

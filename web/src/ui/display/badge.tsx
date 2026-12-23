@@ -1,10 +1,10 @@
-import type { JSX } from "solid-js";
+import type { JSX } from "@solidjs/web";
 import { type Status, StatusIcon } from "../icon/status-icon";
 import s from "./badge.module.css";
 
 export function Count(props: { value: number; strong?: boolean; hint?: string }) {
   return (
-    <span class={s.count} classList={{ [s.strong]: props.strong }} title={props.hint}>
+    <span class={[s.count, { [s.strong]: props.strong }]} title={props.hint}>
       {props.value}
     </span>
   );

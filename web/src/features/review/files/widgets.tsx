@@ -1,7 +1,7 @@
 import { type Accessor, createMemo, Show } from "solid-js";
-import { render } from "solid-js/web";
 import type { Side, Thread } from "~/api";
 import type { Widget } from "~/diff";
+import { createMount } from "~/lib/mount";
 import type { Navigator } from "../navigator";
 import type { ReviewStore } from "../store";
 import { DraftCard, LineComposer } from "../thread/draft";
@@ -17,9 +17,10 @@ interface Context {
 
 /** What stands between the lines of the diff, by file: threads, drafts and open comment boxes. */
 export function createWidgets({ store, nav, handles, selected }: Context) {
+  const mount = createMount();
   const fits = (side: Side) => (side === "LEFT" ? store.startsAtBase() : store.endsAtHead());
   const mountThread = (id: string) => (el: HTMLElement) =>
-    render(() => {
+    mount(() => {
       const thread = () => store.conversation()?.threads.find((t: Thread) => t.id === id);
       return (
         <Show when={thread()}>
@@ -50,7 +51,7 @@ export function createWidgets({ store, nav, handles, selected }: Context) {
           key: `draft:${draft.id}`,
           side: draft.side,
           line: draft.fileLevel || lost || !fits(draft.side) ? 0 : line,
-          mount: (el) => render(() => <DraftCard store={store} id={draft.id} />, el),
+          mount: (el) => mount(() => <DraftCard store={store} id={draft.id} />, el),
         });
       }
     }
@@ -59,7 +60,7 @@ export function createWidgets({ store, nav, handles, selected }: Context) {
         key: c.key,
         side: c.target.side,
         line: c.fileLevel ? 0 : c.target.line,
-        mount: (el) => render(() => <LineComposer store={store} composer={c} />, el),
+        mount: (el) => mount(() => <LineComposer store={store} composer={c} />, el),
       });
     }
     return widgets;

@@ -52,7 +52,7 @@ export function ResultList(props: Props) {
                   <button
                     type="button"
                     class={s.place}
-                    aria-current={props.current?.path === l.path && props.current.line === l.line}
+                    aria-current={`${props.current?.path === l.path && props.current.line === l.line}`}
                     title="Double-click to show it in the changes"
                     onClick={() => props.onOpen(l)}
                     onDblClick={() => props.onOpenInDiff(l)}

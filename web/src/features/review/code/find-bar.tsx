@@ -1,4 +1,4 @@
-import { createEffect, createSignal, on, Show } from "solid-js";
+import { createEffect, createSignal, Show } from "solid-js";
 import { createMatcher, type FindOptions, type Matcher } from "~/text";
 import { Button, IconButton, SearchField } from "~/ui";
 import s from "./find-bar.module.css";
@@ -31,28 +31,31 @@ export function createFinder<M>(target: Target<M>) {
   const [focusRequest, setFocusRequest] = createSignal(0);
   let matcher: Matcher | undefined;
 
-  const showCurrent = () => {
-    const m = matches()[index()];
-    if (matcher && m !== undefined) {
-      target.show(matcher, m);
+  const show = (match: M | undefined) => {
+    if (matcher && match !== undefined) {
+      target.show(matcher, match);
     } else {
       target.clear();
     }
   };
-  const run = () => {
-    const made = options().text ? createMatcher(options()) : undefined;
+  const run = (wanted: FindOptions, onlyChanged: boolean) => {
+    setOptions(wanted);
+    setChangedOnly(onlyChanged);
+    const made = wanted.text ? createMatcher(wanted) : undefined;
     setProblem(typeof made === "string" ? made : "");
     matcher = typeof made === "function" ? made : undefined;
-    const found = matcher ? target.search(matcher, changedOnly()) : [];
+    const found = matcher ? target.search(matcher, onlyChanged) : [];
+    const first = Math.max(0, target.startAt?.(found) ?? 0);
     setMatches(() => found);
-    setIndex(Math.max(0, target.startAt?.(found) ?? 0));
-    showCurrent();
+    setIndex(first);
+    show(found[first]);
   };
   const step = (delta: 1 | -1) => {
     const n = matches().length;
     if (n > 0) {
-      setIndex((i) => (i + delta + n) % n);
-      showCurrent();
+      const next = (index() + delta + n) % n;
+      setIndex(next);
+      show(matches()[next]);
     }
   };
   return {
@@ -64,23 +67,15 @@ export function createFinder<M>(target: Target<M>) {
     problem,
     focusRequest,
     step,
-    change: (o: Partial<FindOptions>) => {
-      setOptions((old) => ({ ...old, ...o }));
-      run();
-    },
-    toggleChangedOnly: () => {
-      setChangedOnly((v) => !v);
-      run();
-    },
+    change: (o: Partial<FindOptions>) => run({ ...options(), ...o }, changedOnly()),
+    toggleChangedOnly: () => run(options(), !changedOnly()),
     open: () => {
       const selected = target.selectedText();
       setOpen(true);
       setFocusRequest((n) => n + 1);
-      if (selected && !selected.includes("\n")) {
-        setOptions((o) => ({ ...o, text: selected }));
-      }
-      if (options().text) {
-        run();
+      const text = selected && !selected.includes("\n") ? selected : options().text;
+      if (text) {
+        run({ ...options(), text }, changedOnly());
       }
     },
     close: () => {
@@ -110,16 +105,17 @@ function Bar(props: { finder: Finder; canLimit?: boolean; onSearchRepo?: (text: 
   const f = () => props.finder;
   // Pressing the shortcut again while the bar is open focuses it again.
   createEffect(
-    on(f().focusRequest, () => {
+    () => f().focusRequest(),
+    () => {
       input.focus();
       input.select();
-    }),
+    },
   );
   const toggle = (key: "matchCase" | "wholeWord" | "regex", label: string, hint: string) => (
     <button
       type="button"
       class={s.option}
-      aria-pressed={f().options()[key]}
+      aria-pressed={`${f().options()[key]}`}
       aria-label={hint}
       data-hint={hint}
       onClick={() => f().change({ [key]: !f().options()[key] })}
@@ -154,7 +150,7 @@ function Bar(props: { finder: Finder; canLimit?: boolean; onSearchRepo?: (text: 
           }
         }}
       >
-        <span class={s.count} classList={{ [s.bad]: Boolean(f().problem()) }} title={f().problem()}>
+        <span class={[s.count, { [s.bad]: Boolean(f().problem()) }]} title={f().problem()}>
           {count()}
         </span>
         {toggle("matchCase", "Aa", "Match case")}
@@ -164,7 +160,7 @@ function Bar(props: { finder: Finder; canLimit?: boolean; onSearchRepo?: (text: 
           <button
             type="button"
             class={s.option}
-            aria-pressed={f().changedOnly()}
+            aria-pressed={`${f().changedOnly()}`}
             aria-label="Only in changed lines"
             data-hint="Only in changed lines"
             onClick={() => f().toggleChangedOnly()}

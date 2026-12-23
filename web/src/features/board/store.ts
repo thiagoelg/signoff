@@ -1,4 +1,4 @@
-import { batch, createMemo, createSignal } from "solid-js";
+import { createMemo, createSignal } from "solid-js";
 import type { Column, PRRef, PRSummary } from "~/api";
 import {
   boardPulls,
@@ -108,18 +108,16 @@ export function remember(list: readonly PRSummary[]): void {
 }
 
 export function showSearchResults(results: PRSummary[] | undefined): void {
-  batch(() => {
-    remember(results ?? []);
-    setFound(results);
-  });
+  remember(results ?? []);
+  setFound(results);
 }
 
-function change(next: Column[]): void {
+export function saveColumns(next: Column[]): void {
   changeSettings({ columns: next });
 }
 
 async function changeAndRefresh(next: Column[]): Promise<void> {
-  change(next);
+  saveColumns(next);
   await saveSettings();
   await refreshBoards();
 }
@@ -136,17 +134,18 @@ function isOldMerge(key: string): boolean {
   return days !== undefined && !!day && day < new Date(Date.now() - days * DAY).toISOString().slice(0, 10);
 }
 
-/** Moves the cards that were merged since the user placed them, and removes them after a while. */
-export function settleMergedCards(): void {
+/**
+ * Moves the cards that were merged since the user placed them, and removes them after a while.
+ * Returns nothing when all cards are where they belong.
+ */
+export function settledColumns(): Column[] | undefined {
   const before = columns();
   let next = dropOldMerged(before, MERGED_COLUMN, isOldMerge);
   if (next.some((c) => c.id === MERGED_COLUMN)) {
     next = settleMerged(next, MERGED_COLUMN, isMerged, (key) => searchColumnOf(key) === MERGED_COLUMN);
   }
   const places = (all: Column[]) => all.map((c) => c.cards.map(cardKey).join()).join("|");
-  if (places(next) !== places(before)) {
-    change(next);
-  }
+  return places(next) === places(before) ? undefined : next;
 }
 
 /** Moves a card to a column. A card that the column finds by itself needs no place there. */
@@ -159,7 +158,7 @@ export function moveCard(ref: PRRef, to: string, before?: string): void {
     next = rankCard(next, shown, key, before);
   }
   if (pullOf(key)) {
-    change(next);
+    saveColumns(next);
   } else {
     void changeAndRefresh(next);
   }
@@ -169,20 +168,20 @@ export function moveCard(ref: PRRef, to: string, before?: string): void {
 export function reorderCard(key: string, before?: string): void {
   const shown = columnOf(key);
   if (shown) {
-    change(rankCard(columns(), shown, key, before));
+    saveColumns(rankCard(columns(), shown, key, before));
   }
 }
 
 export function resetOrder(columnId: string): void {
   const before = columns();
-  change(before.map((c) => (c.id === columnId ? { ...c, order: undefined } : c)));
+  saveColumns(before.map((c) => (c.id === columnId ? { ...c, order: undefined } : c)));
   toast("The order is back to the latest activity first.", {
-    action: { label: "Undo", run: () => change(before) },
+    action: { label: "Undo", run: () => saveColumns(before) },
   });
 }
 
 export function release(key: string): void {
-  change(releaseCard(columns(), key));
+  saveColumns(releaseCard(columns(), key));
 }
 
 export const isDone = (key: string): boolean => {
@@ -193,31 +192,31 @@ export const isDone = (key: string): boolean => {
 export function releaseDone(columnId: string): void {
   const before = columns();
   const done = (ref: PRRef) => isDone(cardKey(ref));
-  change(before.map((c) => (c.id === columnId ? { ...c, cards: c.cards.filter((r) => !done(r)) } : c)));
+  saveColumns(before.map((c) => (c.id === columnId ? { ...c, cards: c.cards.filter((r) => !done(r)) } : c)));
   toast("Merged and closed pull requests removed.", {
-    action: { label: "Undo", run: () => change(before) },
+    action: { label: "Undo", run: () => saveColumns(before) },
   });
 }
 
 export function reorderColumn(id: string, to: number): void {
-  change(moveColumn(columns(), id, to));
+  saveColumns(moveColumn(columns(), id, to));
 }
 
 /** Saves the widths of all columns, in their order. */
 export function setColumnWidths(widths: readonly number[]): void {
-  change(columns().map((c, i) => ({ ...c, width: widths[i] })));
+  saveColumns(columns().map((c, i) => ({ ...c, width: widths[i] })));
 }
 
 export const hasColumnWidths = (): boolean => columns().some((c) => c.width);
 
 export function resetColumnWidths(): void {
-  change(columns().map((c) => ({ ...c, width: undefined })));
+  saveColumns(columns().map((c) => ({ ...c, width: undefined })));
 }
 
 export function deleteColumn(id: string): void {
   const index = columns().findIndex((c) => c.id === id);
   const column = columns()[index];
-  change(columns().toSpliced(index, 1));
+  saveColumns(columns().toSpliced(index, 1));
   toast(`"${column.title}" deleted.`, {
     action: {
       label: "Undo",
@@ -247,7 +246,7 @@ export function restoreColumns(): void {
 export function trackedColumn(): string {
   const tracked = missingColumns().find((c) => c.id === TRACKED);
   if (tracked) {
-    change([...columns(), tracked]);
+    saveColumns([...columns(), tracked]);
   }
   return TRACKED;
 }

@@ -1,4 +1,5 @@
-import { type JSX, Match, Show, Switch } from "solid-js";
+import type { JSX } from "@solidjs/web";
+import { Match, Show, Switch } from "solid-js";
 import s from "./icon.module.css";
 
 /** How something is going. "asks" is a request for changes, and "said" a comment without a verdict. */

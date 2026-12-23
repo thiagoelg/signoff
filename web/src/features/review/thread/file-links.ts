@@ -13,7 +13,10 @@ export function findFile(
 }
 
 /** Lets comments link to the changed files they name. */
-export const fileLinks = (store: ReviewStore, nav: Navigator) => (text: string) => {
-  const file = findFile(text, store.whole()?.files.map((f) => f.path) ?? []);
-  return file && (() => nav.openFile(file.path, file.line));
-};
+export function fileLinks(store: ReviewStore, nav: Navigator) {
+  const paths = store.whole()?.files.map((f) => f.path) ?? [];
+  return (text: string) => {
+    const file = findFile(text, paths);
+    return file && (() => nav.openFile(file.path, file.line));
+  };
+}

@@ -1,4 +1,5 @@
-import { createEffect, createSignal, For, type JSX, on, onMount, Show } from "solid-js";
+import type { JSX } from "@solidjs/web";
+import { createEffect, createSignal, For, flush, onSettled, Show } from "solid-js";
 import { VirtualList } from "../content/virtual-list";
 import { Dialog } from "./dialog";
 import s from "./picker.module.css";
@@ -6,7 +7,6 @@ import s from "./picker.module.css";
 interface Props<T> {
   label: string;
   placeholder: string;
-  query?: string;
   /** Called for every change of the query. */
   onQuery: (query: string) => void;
   items: readonly T[];
@@ -23,20 +23,20 @@ const ROW = 32;
 export function Picker<T>(props: Props<T>) {
   let input!: HTMLInputElement;
   const [active, setActive] = createSignal(0);
-  onMount(() => {
+  onSettled(() => {
     input.focus();
-    input.select();
   });
   createEffect(
-    on(
-      () => props.items.length,
-      (n) => setActive((a) => Math.min(a, Math.max(0, n - 1))),
-    ),
+    () => props.items.length,
+    (n) => {
+      setActive((a) => Math.min(a, Math.max(0, n - 1)));
+    },
   );
   const pick = (index: number, modified: boolean) => {
     const item = props.items[index];
     if (item !== undefined) {
-      props.onClose();
+      // The closing dialog gives the focus back, and the action may move it again after that.
+      flush(props.onClose);
       props.onPick(item, modified);
     }
   };
@@ -62,15 +62,14 @@ export function Picker<T>(props: Props<T>) {
         type="text"
         class={s.input}
         placeholder={props.placeholder}
-        value={props.query ?? ""}
         onInput={(e) => {
           setActive(0);
           props.onQuery(e.currentTarget.value);
         }}
         onKeyDown={onKey}
-        spellcheck={false}
+        spellcheck="false"
       />
-      <div class={s.line} classList={{ [s.busy]: props.busy }} />
+      <div class={[s.line, { [s.busy]: props.busy }]} />
       <Show
         when={props.items.length > 0}
         fallback={<p class={s.empty}>{props.busy ? "Searching…" : props.empty}</p>}
@@ -79,8 +78,7 @@ export function Picker<T>(props: Props<T>) {
           {(item, index) => (
             <button
               type="button"
-              class={s.row}
-              classList={{ [s.active]: active() === index }}
+              class={[s.row, { [s.active]: active() === index }]}
               onPointerMove={() => setActive(index)}
               onClick={(e) => pick(index, e.ctrlKey || e.metaKey)}
             >

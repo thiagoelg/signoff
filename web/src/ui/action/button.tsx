@@ -1,4 +1,5 @@
-import { type JSX, Show } from "solid-js";
+import type { JSX } from "@solidjs/web";
+import { Show } from "solid-js";
 import { Icon, type IconName } from "../icon/icon";
 import s from "./button.module.css";
 import { Kbd } from "./kbd";
@@ -28,9 +29,8 @@ export function Button(props: ButtonProps) {
   return (
     <button
       type={props.type ?? "button"}
-      class={s.button}
-      classList={{ [s[props.variant ?? "plain"]]: true, [s.small]: props.size === "small" }}
-      aria-pressed={props.pressed}
+      class={[s.button, { [s[props.variant ?? "plain"]]: true, [s.small]: props.size === "small" }]}
+      aria-pressed={props.pressed === undefined ? undefined : `${props.pressed}`}
       disabled={props.disabled}
       data-hint={props.hint}
       onClick={(e) => props.onClick?.(e)}
@@ -72,10 +72,12 @@ export function IconButton(props: IconButtonProps) {
   return (
     <button
       type="button"
-      class={props.framed ? s.button : s.bare}
-      classList={{ [s.icon]: true, [s.small]: props.size === "small", [s.plain]: props.framed }}
+      class={[
+        props.framed ? s.button : s.bare,
+        { [s.icon]: true, [s.small]: props.size === "small", [s.plain]: props.framed },
+      ]}
       aria-label={props.label}
-      aria-pressed={props.pressed}
+      aria-pressed={props.pressed === undefined ? undefined : `${props.pressed}`}
       disabled={props.disabled}
       data-hint={props.label}
       data-keys={props.keys}

@@ -1,4 +1,5 @@
-import { type JSX, Show } from "solid-js";
+import type { JSX } from "@solidjs/web";
+import { Show } from "solid-js";
 import { Icon } from "../icon/icon";
 import s from "./form.module.css";
 
@@ -25,7 +26,7 @@ export function SearchField(props: Props) {
         value={props.value}
         placeholder={props.placeholder}
         aria-label={props.placeholder}
-        spellcheck={false}
+        spellcheck="false"
         onInput={(e) => props.onInput(e.currentTarget.value)}
         onKeyDown={(e) => props.onKeyDown?.(e)}
       />

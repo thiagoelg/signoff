@@ -1,5 +1,6 @@
-import { createEffect, createMemo, createResource, createSignal, onCleanup, Show } from "solid-js";
+import { createDeferred, createMemo, createSignal, isPending, onCleanup, onSettled, Show } from "solid-js";
 import { type PRRef, type PRSummary, prKey } from "~/api";
+import { createDebounced } from "~/lib/debounced";
 import { fuzzyFilter } from "~/lib/fuzzy";
 import {
   boardPulls,
@@ -28,23 +29,22 @@ const pullEntry = (pull: PRSummary): Entry => ({
   pull,
 });
 
+/** Asks GitHub. The calling computation stops the search when it runs again. */
+async function search(text: string): Promise<{ text: string; pulls: PRSummary[] }> {
+  const controller = new AbortController();
+  onCleanup(() => controller.abort());
+  const pulls = await searchEverywhere(`${text} sort:updated-desc`, controller.signal).catch(() => []);
+  return { text, pulls };
+}
+
 /** Runs any command by name, and opens any pull request on the board or on GitHub. */
 export function Palette(props: { onClose: () => void }) {
   const [query, setQuery] = createSignal("");
-  const [searched, setSearched] = createSignal("");
-  void loadCachedBoards();
-  createEffect(() => {
-    const text = query().trim();
-    const timer = setTimeout(() => setSearched(text.length < SHORTEST_SEARCH ? "" : text), SEARCH_DELAY);
-    onCleanup(() => clearTimeout(timer));
-  });
-  let search: AbortController | undefined;
-  onCleanup(() => search?.abort());
-  const [found] = createResource(searched, async (text) => {
-    search?.abort();
-    search = new AbortController();
-    const pulls = await searchEverywhere(`${text} sort:updated-desc`, search.signal).catch(() => []);
-    return { text, pulls };
+  const typed = createDebounced(() => query().trim(), SEARCH_DELAY);
+  const searched = createMemo(() => (typed().length < SHORTEST_SEARCH ? "" : typed()));
+  onSettled(() => void loadCachedBoards());
+  const found = createDeferred(() => (searched() ? search(searched()) : undefined), {
+    loadingValue: undefined,
   });
   const all = createMemo((): Entry[] => [
     ...commands()
@@ -61,7 +61,7 @@ export function Palette(props: { onClose: () => void }) {
     const text = query().trim();
     const known = fuzzyFilter(text, all(), (e) => e.text, LIMIT);
     const shown = new Set(known.map(({ item }) => item.type === "pull" && prKey(item.pull)));
-    const remote = found.latest?.text === text ? found.latest.pulls : [];
+    const remote = found()?.text === text ? found()!.pulls : [];
     // GitHub also searches descriptions and comments, so these need not contain the text.
     const more = remote.filter((p) => !shown.has(prKey(p)));
     return [...known, ...more.map((pull) => ({ item: pullEntry(pull), score: 0, at: [] }))];
@@ -72,7 +72,7 @@ export function Palette(props: { onClose: () => void }) {
       placeholder="Run a command, find a pull request, or paste its link"
       onQuery={setQuery}
       items={items()}
-      busy={found.loading}
+      busy={isPending(found) || (searched() !== "" && !found())}
       empty="No command and no pull request matches."
       onClose={props.onClose}
       onPick={({ item }) => {

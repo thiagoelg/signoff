@@ -1,4 +1,4 @@
-import { createEffect, createMemo, createSignal, on, onCleanup, onMount, Show } from "solid-js";
+import { createEffect, createMemo, createSignal, onSettled, Show, untrack } from "solid-js";
 import type { FileText } from "~/api";
 import { type CodeRow, CodeView } from "~/code";
 import { currentSettings } from "~/state";
@@ -28,7 +28,6 @@ export interface CodeAccess {
 }
 
 export function CodePanel(props: Props) {
-  let host!: HTMLDivElement;
   const [file, setFile] = createSignal<FileText>();
   const changedLines = createMemo(() => {
     const f = props.store.whole()?.files.find((x) => x.path === props.nav.code()?.path);
@@ -53,7 +52,8 @@ export function CodePanel(props: Props) {
     word: word.text,
     qualifier: qualifierOf(at.row.text, word),
   });
-  const view = new CodeView(props.metrics, {
+  const metrics = untrack(() => props.metrics);
+  const view = new CodeView(metrics, {
     follow: (at, word) => {
       props.nav.enter("code");
       void props.nav.definition(query(at, word));
@@ -103,45 +103,46 @@ export function CodePanel(props: Props) {
     openMenu({ x: e.clientX, y: e.clientY }, items);
   };
 
-  onMount(() => {
-    host.append(view.root);
+  onSettled(() => {
+    const { register } = props;
     view.root.addEventListener("focus", () => props.nav.enter("code"));
-    props.register({ view, path: () => file()?.path ?? "", find: finder.open });
-  });
-  onCleanup(() => {
-    props.register(undefined);
-    view.destroy();
+    register({ view, path: () => file()?.path ?? "", find: finder.open });
+    return () => {
+      register(undefined);
+      view.destroy();
+    };
   });
   createEffect(
-    on(
-      () => props.metrics,
-      (m) => view.setMetrics(m),
-      { defer: true },
-    ),
+    () => props.metrics,
+    (m) => view.setMetrics(m),
+    { defer: true },
   );
 
-  createEffect(
-    on(props.nav.code, async (target) => {
-      if (!target) {
-        return;
-      }
-      try {
-        if (file()?.path !== target.path) {
-          const text = await props.store.file(target.path);
-          if (props.nav.code()?.path !== target.path) {
-            return;
-          }
-          finder.close();
-          setFile(text);
-          view.setFile(text, changedLines());
+  const show = async (target: { path: string; line: number; unit: number }) => {
+    try {
+      if (file()?.path !== target.path) {
+        const text = await props.store.file(target.path);
+        if (props.nav.code()?.path !== target.path) {
+          return;
         }
-        const now = props.nav.code()!;
-        view.goTo(now.line, now.unit);
-        view.root.focus({ preventScroll: true });
-      } catch (e) {
-        toastError(e);
+        finder.close();
+        setFile(text);
+        view.setFile(text, changedLines());
       }
-    }),
+      const now = props.nav.code()!;
+      view.goTo(now.line, now.unit);
+      view.root.focus({ preventScroll: true });
+    } catch (e) {
+      toastError(e);
+    }
+  };
+  createEffect(
+    () => props.nav.code(),
+    (target) => {
+      if (target) {
+        void untrack(() => show(target));
+      }
+    },
   );
 
   const inDiff = (path: string) => props.store.whole()?.files.some((f) => f.path === path) ?? false;
@@ -185,7 +186,11 @@ export function CodePanel(props: Props) {
         </Show>
       </PanelHead>
       <FindBar finder={finder} />
-      <div class={s.host} ref={host} style={{ "font-size": `${currentSettings().fontSize}px` }} />
+      <div
+        class={s.host}
+        ref={(el) => el.append(view.root)}
+        style={{ "font-size": `${currentSettings().fontSize}px` }}
+      />
     </Panel>
   );
 }

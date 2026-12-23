@@ -31,7 +31,7 @@ export function Commits(props: { store: ReviewStore; nav: Navigator }) {
         <button
           type="button"
           class={s.since}
-          aria-pressed={isSince()}
+          aria-pressed={`${isSince()}`}
           onClick={() => props.nav.showRange({ kind: isSince() ? "all" : "since" })}
         >
           <StatusIcon status="new" size={12} />
@@ -46,7 +46,7 @@ export function Commits(props: { store: ReviewStore; nav: Navigator }) {
             <button
               type="button"
               class={s.commit}
-              aria-pressed={isShown(index)}
+              aria-pressed={`${isShown(index)}`}
               title={commit.headline}
               onClick={() =>
                 props.nav.showRange(

@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import { createRoot } from "solid-js";
+import { createRoot, flush } from "solid-js";
 import { beforeAll, expect, test, vi } from "vitest";
 import { listenForKeys, registerCommands } from "./commands";
 
@@ -14,6 +14,7 @@ beforeAll(() => {
       { id: "find", title: "Find", group: "", keys: ["/", "mod+f"], whileTyping: true, run },
     ]),
   );
+  flush();
 });
 
 test("a shortcut that is a character does not get in the way of typing", () => {

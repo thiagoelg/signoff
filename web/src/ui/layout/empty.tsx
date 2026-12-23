@@ -1,4 +1,5 @@
-import { type JSX, Show } from "solid-js";
+import type { JSX } from "@solidjs/web";
+import { Show } from "solid-js";
 import s from "./empty.module.css";
 
 /** Fills an area that has nothing to show, and says why. */

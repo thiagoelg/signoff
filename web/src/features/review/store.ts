@@ -1,4 +1,4 @@
-import { batch, createEffect, createMemo, createSignal, on, onCleanup } from "solid-js";
+import { createEffect, createMemo, createSignal, onCleanup, onSettled } from "solid-js";
 import {
   type Comment,
   type Conversation,
@@ -60,7 +60,7 @@ export function createReviewStore(ref: PRRef) {
   const [busy, setBusy] = createSignal(false);
   const [newerHead, setNewerHead] = createSignal(false);
   const [repo, setRepo] = createSignal<RepoStatus>();
-  const [ownViews, setOwnViews] = createSignal(0);
+  let ownViews = 0;
 
   // Loading.
 
@@ -81,14 +81,12 @@ export function createReviewStore(ref: PRRef) {
   };
 
   const loadViewed = async () => {
-    const before = ownViews();
+    const before = ownViews;
     const files = await api.viewed();
     // An answer that was on its way while the user marked a file is outdated.
-    if (before === ownViews()) {
-      batch(() => {
-        setViewed(new Set(files.viewed));
-        setChangedSinceViewed(new Set(files.changed));
-      });
+    if (before === ownViews) {
+      setViewed(new Set(files.viewed));
+      setChangedSinceViewed(new Set(files.changed));
     }
   };
 
@@ -96,13 +94,13 @@ export function createReviewStore(ref: PRRef) {
   const loadDrafts = async () => {
     const latest = await api.drafts();
     setReviewDraft((r) => (unsavedBody ? { ...latest, body: r.body, bodyAgent: "" } : latest));
+    return latest.drafts;
   };
 
   /** Loads the drafts after a change that may come from an agent, and reports what is new. */
   const receiveDrafts = async () => {
     const known = new Set(reviewDraft().drafts.map((d) => d.id));
-    await loadDrafts();
-    const added = reviewDraft().drafts.filter((d) => d.agent && !known.has(d.id));
+    const added = (await loadDrafts()).filter((d) => d.agent && !known.has(d.id));
     if (added.length > 0) {
       setArrivedDrafts(added);
     }
@@ -122,7 +120,7 @@ export function createReviewStore(ref: PRRef) {
         loadConversation(),
       ]);
       if (range().kind !== "all" || ignoreWhitespace()) {
-        await loadPartial();
+        await loadPartial(range(), ignoreWhitespace());
       }
     } catch (e) {
       const message = e instanceof Error ? e.message : String(e);
@@ -140,17 +138,15 @@ export function createReviewStore(ref: PRRef) {
     void loadDrafts().catch(toastError);
     const refreshed = refresh();
     const cached = await api.cached().catch(() => undefined);
-    batch(() => {
-      if (cached?.pull && !pull()) {
-        showPull(cached.pull);
-      }
-      if (cached?.conversation && !conversation()) {
-        setConversation(cached.conversation);
-      }
-      if (cached?.diff && !whole()) {
-        setWhole(cached.diff);
-      }
-    });
+    if (cached?.pull && !pull()) {
+      showPull(cached.pull);
+    }
+    if (cached?.conversation && !conversation()) {
+      setConversation(cached.conversation);
+    }
+    if (cached?.diff && !whole()) {
+      setWhole(cached.diff);
+    }
     await refreshed;
   };
 
@@ -171,11 +167,14 @@ export function createReviewStore(ref: PRRef) {
       // The next poll tries again.
     }
   };
-  const timer = setInterval(poll, POLL);
-  window.addEventListener("focus", poll);
-  onCleanup(() => {
-    clearInterval(timer);
-    window.removeEventListener("focus", poll);
+  onSettled(() => {
+    void start();
+    const timer = setInterval(poll, POLL);
+    window.addEventListener("focus", poll);
+    return () => {
+      clearInterval(timer);
+      window.removeEventListener("focus", poll);
+    };
   });
   onCleanup(
     onServerEvent((e) => {
@@ -200,9 +199,7 @@ export function createReviewStore(ref: PRRef) {
     return { from: "", to: "" };
   };
 
-  const loadPartial = async () => {
-    const r = range();
-    const ignore = ignoreWhitespace();
+  const loadPartial = async (r: Range, ignore: boolean) => {
     const { from, to } = rangeCommits(r);
     const diff = await api.range(from, to, ignore);
     if (range() === r && ignoreWhitespace() === ignore) {
@@ -220,7 +217,7 @@ export function createReviewStore(ref: PRRef) {
     }
     setBusy(true);
     try {
-      await loadPartial();
+      await loadPartial(r, ignore);
     } catch (e) {
       setRangeSignal(before[0]);
       setIgnoreWhitespace(before[1]);
@@ -376,17 +373,13 @@ export function createReviewStore(ref: PRRef) {
   const saveDraft = async (c: OpenComposer, body: string) => {
     const draft = draftFrom(c, body);
     const before = reviewDraft();
-    batch(() => {
-      putDraft(draft);
-      closeComposer(c.key);
-    });
+    putDraft(draft);
+    closeComposer(c.key);
     try {
       await api.saveDraft(draft);
     } catch (e) {
-      batch(() => {
-        setReviewDraft(before);
-        setComposers((all) => [...all, { ...c, initial: body }]);
-      });
+      setReviewDraft(before);
+      setComposers((all) => [...all, { ...c, initial: body }]);
       toastError(e);
     }
   };
@@ -530,7 +523,7 @@ export function createReviewStore(ref: PRRef) {
   // Viewed files.
 
   const setFileViewed = (path: string, value: boolean) => {
-    setOwnViews((n) => n + 1);
+    ownViews++;
     setViewed((v) => {
       const next = new Set(v);
       if (value) {
@@ -598,11 +591,9 @@ export function createReviewStore(ref: PRRef) {
   };
 
   createEffect(
-    on(
-      () => whole()?.to,
-      () => files.clear(),
-      { defer: true },
-    ),
+    () => whole()?.to,
+    () => files.clear(),
+    { defer: true },
   );
 
   const colors = new Map<string, Promise<DiffTokens | undefined>>();
@@ -620,8 +611,6 @@ export function createReviewStore(ref: PRRef) {
     }
     return found;
   };
-
-  void start();
 
   return {
     ref,

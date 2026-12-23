@@ -1,4 +1,5 @@
-import { type JSX, Show } from "solid-js";
+import type { JSX } from "@solidjs/web";
+import { Show } from "solid-js";
 import s from "./panel.module.css";
 
 interface Props {
@@ -12,11 +13,7 @@ interface Props {
 
 export function Panel(props: Props) {
   return (
-    <section
-      class={s.panel}
-      classList={{ [s.quiet]: props.quiet, [s.fill]: props.fill }}
-      aria-label={props.label}
-    >
+    <section class={[s.panel, { [s.quiet]: props.quiet, [s.fill]: props.fill }]} aria-label={props.label}>
       {props.children}
     </section>
   );

@@ -1,6 +1,6 @@
 import "./theme";
-import { createSignal, Match, Show, Switch } from "solid-js";
-import { render } from "solid-js/web";
+import { render } from "@solidjs/web";
+import { createSignal, Errored, Match, Show, Switch } from "solid-js";
 import { AppBar } from "~/features/appbar";
 import { BoardScreen } from "~/features/board";
 import { Help } from "~/features/help";
@@ -8,7 +8,8 @@ import { Palette } from "~/features/palette";
 import { ReviewScreen } from "~/features/review";
 import { SettingsDialog } from "~/features/settings";
 import { listenForKeys, registerCommands, route, startSession } from "~/state";
-import { HintHost, MenuHost, Toasts } from "~/ui";
+import { Button, Empty, HintHost, MenuHost, Toasts } from "~/ui";
+import s from "./crash.module.css";
 
 type Overlay = "palette" | "help" | "settings";
 
@@ -67,12 +68,31 @@ function App() {
   );
 }
 
+/** An uncaught error stops all updates, so the window has to load again. */
+function Crash(props: { error: unknown }) {
+  return (
+    <div class={s.crash}>
+      <Empty title="Something went wrong">
+        <p>{props.error instanceof Error ? props.error.message : String(props.error)}</p>
+        <Button onClick={() => location.reload()}>Reload</Button>
+      </Empty>
+    </div>
+  );
+}
+
 const root = document.getElementById("app")!;
 
 startSession().then(
   () => {
     listenForKeys();
-    render(() => <App />, root);
+    render(
+      () => (
+        <Errored fallback={(error) => <Crash error={error()} />}>
+          <App />
+        </Errored>
+      ),
+      root,
+    );
   },
   (e: Error) => {
     root.className = "empty-state";

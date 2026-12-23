@@ -1,4 +1,4 @@
-import { createSignal, For, Show } from "solid-js";
+import { createSignal, For, Show, untrack } from "solid-js";
 import type { ReviewEvent } from "~/api";
 import { isMac } from "~/lib/keys";
 import { reviewQueue } from "~/state";
@@ -28,7 +28,7 @@ interface Props {
 
 export function FinishDialog(props: Props) {
   const own = () => props.store.pull()?.viewerIsAuthor ?? false;
-  const [event, setEvent] = createSignal<ReviewEvent>(own() ? "COMMENT" : props.event);
+  const [event, setEvent] = createSignal<ReviewEvent>(untrack(() => (own() ? "COMMENT" : props.event)));
   const drafts = () => props.store.placed();
   const canSend = () =>
     event() === "APPROVE" || drafts().length > 0 || props.store.reviewDraft().body.trim() !== "";
@@ -86,7 +86,7 @@ export function FinishDialog(props: Props) {
         </>
       }
     >
-      <div class={s.form} on:keydown={{ handleEvent: onKey, capture: true }}>
+      <div class={s.form} ref={(el) => el.addEventListener("keydown", onKey, { capture: true })}>
         <div class={s.choices} role="radiogroup" aria-label="Verdict">
           <For each={CHOICES}>
             {(c, i) => {

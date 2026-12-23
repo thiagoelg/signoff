@@ -1,4 +1,5 @@
-import { type JSX, Show } from "solid-js";
+import type { JSX } from "@solidjs/web";
+import { Show } from "solid-js";
 import { KeyButton } from "../action/button";
 import { Count } from "../display/badge";
 import s from "./tabs.module.css";
@@ -39,7 +40,7 @@ export function Tab(props: TabProps) {
       type="button"
       role="tab"
       class={s.tab}
-      aria-selected={props.active}
+      aria-selected={`${props.active}`}
       onClick={() => props.onClick()}
     >
       {props.children}

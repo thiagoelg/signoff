@@ -1,4 +1,5 @@
-import { type JSX, Show } from "solid-js";
+import type { JSX } from "@solidjs/web";
+import { Show } from "solid-js";
 import { Icon } from "../icon/icon";
 import { type Status, StatusIcon } from "../icon/status-icon";
 import s from "./fact.module.css";
@@ -14,7 +15,7 @@ interface Props {
 export function Fact(props: Props) {
   const quiet = () => props.status === "ok" || props.status === "none";
   return (
-    <div class={s.fact} classList={{ [s.quiet]: quiet() }}>
+    <div class={[s.fact, { [s.quiet]: quiet() }]}>
       <StatusIcon status={props.status} />
       <span class={s.title}>{props.title}</span>
       <span class={s.detail}>{props.detail}</span>
@@ -35,7 +36,7 @@ export function FactFold(props: {
     <button
       type="button"
       class={`${s.fact} ${s.quiet} ${s.fold}`}
-      aria-expanded={props.open}
+      aria-expanded={`${props.open}`}
       onClick={() => props.onToggle()}
     >
       <StatusIcon status={props.status} />

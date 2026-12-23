@@ -5,7 +5,6 @@ export { Kbd } from "./action/kbd";
 export { BarLink, Link } from "./action/link";
 export { Composer } from "./content/composer";
 export { Fact, FactFold } from "./content/fact";
-export { ForId } from "./content/for-id";
 export { Markdown } from "./content/markdown";
 export { CommitDot, Timeline, TimelineItem } from "./content/timeline";
 export { VirtualList } from "./content/virtual-list";
