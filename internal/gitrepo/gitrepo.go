@@ -38,11 +38,13 @@ type Repo struct {
 // helper command, or empty when the remote needs no login.
 func Open(dir, url, credentialHelper string) (*Repo, error) {
 	r := &Repo{dir: dir, url: url, helper: credentialHelper}
-	if _, err := os.Stat(filepath.Join(dir, "HEAD")); err == nil {
-		return r, nil
-	}
 	if err := os.MkdirAll(dir, 0o700); err != nil {
 		return nil, err
+	}
+	// Mark it before the check, so that it cannot expire in between.
+	_ = markUsed(dir)
+	if _, err := os.Stat(filepath.Join(dir, "HEAD")); err == nil {
+		return r, nil
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()

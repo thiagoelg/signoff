@@ -122,6 +122,10 @@ An agent can then list and read pull requests, read files, search the code, and 
 
 The MCP server has no tool for publishing, and Signoff refuses every request from it that would change something on GitHub. You read the drafts, edit or delete them, and submit the review yourself. Once you edit a draft, the agent can no longer change it.
 
+## Disk space
+
+For code navigation, Signoff keeps a small copy of each repository whose pull requests it loads, in `signoff/mirrors` in the cache folder of your system. It deletes a copy 30 days after its last use, and downloads it again when you need it. Your settings and drafts are in another folder and never expire.
+
 ## Development
 
 ```sh
