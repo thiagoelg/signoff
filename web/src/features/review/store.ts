@@ -262,6 +262,9 @@ export function createReviewStore(ref: PRRef) {
     return lines ? reviewDraft().drafts.map((d) => placeDraft(d, lines)) : [];
   });
 
+  /** The user has written something that a review will publish. */
+  const reviewStarted = (): boolean => reviewDraft().drafts.length > 0 || reviewDraft().body.trim() !== "";
+
   const canComment = (t: LineTarget): boolean => {
     const lines = commentable();
     if (!lines || (t.side === "RIGHT" ? !endsAtHead() : !startsAtBase())) {
@@ -624,6 +627,7 @@ export function createReviewStore(ref: PRRef) {
     viewed,
     changedSinceViewed,
     reviewDraft,
+    reviewStarted,
     placed,
     arrivedDrafts,
     composers,

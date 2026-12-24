@@ -6,7 +6,7 @@ Signoff is a fast desktop tool for reviewing GitHub pull requests. It works with
 - **Fast at any size.** It mounts only the lines near the screen, so a pull request with 72,000 changed lines opens in about 0.1 seconds once its data is on your machine, and scrolls at 60 frames per second. Finding, selecting and copying work on the whole diff.
 - **Code navigation in the diff.** Ctrl+click a name to go to its definition. No clone is needed.
 - **Drafts until you publish.** Comments stay on your machine until you finish the review, and then arrive as one review.
-- **Keyboard first.** Press `?` for all shortcuts, or `Ctrl+K` to run any command by name.
+- **Keyboard first.** Press `?` for all shortcuts, or `Ctrl+K` to go to any file, pull request or command.
 
 ## Start
 
@@ -32,6 +32,20 @@ The window is a Chromium-based browser in app mode, apart from your own tabs and
 To start it from your app launcher on Linux, run `make install`. It copies the program to `~/.local/bin` and adds an entry with the icon. Run it again after an update, then quit Signoff in the tray and start it again. `signoff uninstall` removes both, but keeps your settings and drafts.
 
 Signoff stays in the system tray after you close its window, so it opens faster and keeps the board fresh. The menu of the icon shows how many pull requests wait for your review, opens the board in a window or in a browser tab, starts Signoff at login, and quits it. Without a tray, as in GNOME without an extension, Signoff ends with its last window.
+
+## Go anywhere
+
+The bar at the top finds everything. Press `Ctrl+K` or `Ctrl+P`, or click it. The first character says what to look for:
+
+| Start with | To find |
+| --- | --- |
+| nothing | Files, pull requests and commands. `client.go:27` opens a file at a line, `#12` or a link opens a pull request |
+| `>` | Commands, also with `Ctrl+Shift+P` |
+| `#` | Functions, types and constants |
+| `%` | Text in the repository |
+| `:` | A line of the current file |
+
+The arrows next to the bar, or `Alt+←` and `Alt+→`, go back and forward through the code, the pull requests and the board.
 
 ## Follow your pull requests on a board
 
@@ -74,13 +88,14 @@ A pull request opens on its Overview: the description, one timeline with every c
 | `v` | Mark the file as viewed and go to the next one |
 | `d`, `u`, `i` or Ctrl+click | Go to the definition, find usages, show the signature |
 | `f`, `t`, `T`, `Ctrl+Shift+F` | Open the whole file, go to a file, go to a symbol, search the repository |
+| `Ctrl+G` | Go to a line |
 | `/` | Find in the diff |
 | `1`, `2`, `{` `}` | All changes, changes since your last review, commit by commit |
 | `m`, `w`, `e` | Split or unified, ignore whitespace, show more context |
 | `o` | Switch between Overview and Files |
-| `Esc` | Go back one step: discard a comment, close the panel, return to the Overview, then to the board |
+| `Esc` | Go back one step: discard a comment, close the panel, return to the Overview, then to the pull request you came from or to the board |
 | `Ctrl+Shift+P` | Preview the comment you are writing, or go back to writing |
-| `Ctrl+Enter`, `a`, `A` | Finish the review, approve, request changes |
+| `Ctrl+Enter`, `a`, `A` | Add or finish the review, approve, request changes |
 
 On macOS, use Cmd instead of Ctrl. Right-click a line, a file or a pull request for its menu.
 
@@ -143,7 +158,7 @@ Two checks enforce the boundaries. `internal/arch/arch_test.go` lists which Go p
 ### Extending
 
 - **A language for code navigation:** add its file endings and keywords in `internal/codeintel/scan.go`, and how it introduces names in `scope.go`.
-- **A shortcut or command:** add it to `reviewCommands` in `web/src/features/review/commands.ts`. The help and the command palette pick it up.
+- **A shortcut or command:** add it to `reviewCommands` in `web/src/features/review/commands.ts`. The help and the omnibar pick it up.
 - **A tool for agents:** add it in `internal/mcp`. If it writes something, also allow its path in `internal/server/agents.go`.
 - **A color or a size:** change the CSS variables in `web/src/theme/tokens.css`. Both themes are in that file, and no other file sets a color of its own.
 - **A control:** reuse one from `web/src/ui`, or add it there with its CSS module and export it from `index.ts`.

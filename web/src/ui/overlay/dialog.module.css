@@ -9,6 +9,10 @@
   background: var(--backdrop);
 }
 
+.backdrop.onBar {
+  padding-top: 4px;
+}
+
 .dialog {
   display: flex;
   flex-direction: column;
@@ -19,6 +23,10 @@
   outline: none;
   background: var(--raised);
   box-shadow: var(--float);
+}
+
+.onBar .dialog {
+  width: min(var(--bar-width), 100%);
 }
 
 .wide {

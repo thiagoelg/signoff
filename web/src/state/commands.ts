@@ -13,6 +13,8 @@ export interface Command {
   run: () => void;
 }
 
+export const isUsable = (c: Command): boolean => c.enabled?.() !== false;
+
 const SEQUENCE_TIMEOUT = 900;
 
 const [sources, setSources] = createSignal<Accessor<Command[]>[]>([], { ownedWrite: true });
@@ -28,7 +30,7 @@ export function registerCommands(list: Accessor<Command[]>): void {
 
 export function runCommand(id: string): void {
   const c = commands().findLast((x) => x.id === id);
-  if (c && c.enabled?.() !== false) {
+  if (c && isUsable(c)) {
     c.run();
   }
 }
@@ -44,7 +46,7 @@ function onKeyDown(e: KeyboardEvent): void {
   if (typing && writesText(e)) {
     return;
   }
-  const available = commands().filter((c) => (!typing || c.whileTyping) && c.enabled?.() !== false);
+  const available = commands().filter((c) => (!typing || c.whileTyping) && isUsable(c));
   const pressed = pending + keyName(e);
   clearTimeout(pendingTimer);
   pending = "";

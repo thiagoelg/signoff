@@ -1,0 +1,21 @@
+.mode {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: var(--height-small);
+  padding: 0 8px;
+  border-radius: var(--radius);
+  color: var(--soft);
+}
+
+.mode:hover,
+.mode.active {
+  background: var(--hover);
+  color: var(--ink);
+}
+
+.modified {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}

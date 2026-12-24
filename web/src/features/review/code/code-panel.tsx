@@ -1,7 +1,7 @@
 import { createEffect, createMemo, createSignal, onSettled, Show, untrack } from "solid-js";
 import type { FileText } from "~/api";
 import { type CodeRow, CodeView } from "~/code";
-import { currentSettings } from "~/state";
+import { currentSettings, stepBack } from "~/state";
 import { type Metrics, type Point, qualifierOf, type Word } from "~/text";
 import {
   copyText,
@@ -185,7 +185,7 @@ export function CodePanel(props: Props) {
           </>
         }
       >
-        <IconButton icon="back" size="small" label="Back" keys="alt+ArrowLeft" onClick={props.nav.back} />
+        <IconButton icon="back" size="small" label="Back" keys="alt+ArrowLeft" onClick={stepBack} />
         <Show when={shownPath()} fallback={<span class="soft">No file open</span>}>
           {(path) => (
             <Show when={inDiff(path())} fallback={<code class="clip">{path()}</code>}>

@@ -54,10 +54,12 @@ export function FinishDialog(props: Props) {
       void send(e.shiftKey);
     }
   };
+  // The words stay the same while the user types a summary.
+  const title = untrack(() => (props.store.reviewStarted() ? "Finish the review" : "Add a review"));
   const label = () => CHOICES.find((c) => c.event === event())!.label;
   return (
     <Dialog
-      label="Finish the review"
+      label={title}
       size="wide"
       onClose={props.onClose}
       footer={

@@ -7,6 +7,8 @@ interface Props {
   label: string;
   /** Leave out the heading when the content brings its own first line, such as a search field. */
   bare?: boolean;
+  /** Covers the bar at the top of the window. */
+  onBar?: boolean;
   size?: "wide" | "widest";
   /** Goes below the content and stays visible while that scrolls. */
   footer?: JSX.Element;
@@ -28,7 +30,7 @@ export function Dialog(props: Props) {
     <Portal>
       {/* biome-ignore lint/a11y/noStaticElementInteractions: the dialog inside is the accessible element */}
       <div
-        class={s.backdrop}
+        class={[s.backdrop, { [s.onBar]: props.onBar }]}
         onPointerDown={(e) => e.target === e.currentTarget && props.onClose()}
         onKeyDown={(e) => {
           e.stopPropagation();

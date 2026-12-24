@@ -4,14 +4,25 @@ import { createSignal, Errored, Match, Show, Switch } from "solid-js";
 import { AppBar } from "~/features/appbar";
 import { BoardScreen } from "~/features/board";
 import { Help } from "~/features/help";
-import { Palette } from "~/features/palette";
+import { Omnibar } from "~/features/omnibar";
 import { ReviewScreen } from "~/features/review";
 import { SettingsDialog } from "~/features/settings";
-import { connected, listenForKeys, registerCommands, route, startSession } from "~/state";
+import {
+  canGoBack,
+  canGoForward,
+  connected,
+  listenForKeys,
+  openOmnibar,
+  registerCommands,
+  route,
+  startSession,
+  stepBack,
+  stepForward,
+} from "~/state";
 import { Banner, Button, Empty, HintHost, MenuHost, sendLinksToBrowser, Toasts } from "~/ui";
 import s from "./crash.module.css";
 
-type Overlay = "palette" | "help" | "settings";
+type Overlay = "help" | "settings";
 
 function App() {
   const [overlay, setOverlay] = createSignal<Overlay | null>(null);
@@ -22,12 +33,36 @@ function App() {
   };
   registerCommands(() => [
     {
-      id: "app.palette",
-      title: "Commands",
+      id: "app.omnibar",
+      title: "Go to anything",
       group: "Application",
-      keys: ["mod+k"],
+      keys: ["mod+k", "mod+p"],
       whileTyping: true,
-      run: () => setOverlay("palette"),
+      run: () => openOmnibar(""),
+    },
+    {
+      id: "app.commands",
+      title: "Run a command",
+      group: "Application",
+      keys: ["mod+shift+p"],
+      whileTyping: true,
+      run: () => openOmnibar(">"),
+    },
+    {
+      id: "app.back",
+      title: "Go back",
+      group: "Move",
+      keys: ["alt+ArrowLeft", "Backspace"],
+      enabled: canGoBack,
+      run: stepBack,
+    },
+    {
+      id: "app.forward",
+      title: "Go forward",
+      group: "Move",
+      keys: ["alt+ArrowRight"],
+      enabled: canGoForward,
+      run: stepForward,
     },
     {
       id: "app.help",
@@ -54,9 +89,6 @@ function App() {
         {(ref) => <ReviewScreen pull={ref} />}
       </Show>
       <Switch>
-        <Match when={overlay() === "palette"}>
-          <Palette onClose={close} />
-        </Match>
         <Match when={overlay() === "help"}>
           <Help onClose={close} />
         </Match>
@@ -64,6 +96,7 @@ function App() {
           <SettingsDialog onClose={close} />
         </Match>
       </Switch>
+      <Omnibar />
       <MenuHost />
       <Toasts />
       <HintHost />

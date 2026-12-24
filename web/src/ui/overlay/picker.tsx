@@ -7,11 +7,15 @@ import s from "./picker.module.css";
 interface Props<T> {
   label: string;
   placeholder: string;
+  text: string;
   /** Called for every change of the query. */
   onQuery: (query: string) => void;
   items: readonly T[];
   busy?: boolean;
   empty?: string;
+  footer?: JSX.Element;
+  /** Covers the bar at the top of the window, as if that opened. */
+  onBar?: boolean;
   onPick: (item: T, modified: boolean) => void;
   onClose: () => void;
   children: (item: T) => JSX.Element;
@@ -26,6 +30,13 @@ export function Picker<T>(props: Props<T>) {
   onSettled(() => {
     input.focus();
   });
+  createEffect(
+    () => props.text,
+    () => {
+      setActive(0);
+    },
+    { defer: true },
+  );
   createEffect(
     () => props.items.length,
     (n) => {
@@ -56,16 +67,14 @@ export function Picker<T>(props: Props<T>) {
     }
   };
   return (
-    <Dialog label={props.label} bare onClose={props.onClose}>
+    <Dialog label={props.label} bare onBar={props.onBar} footer={props.footer} onClose={props.onClose}>
       <input
         ref={input}
         type="text"
         class={s.input}
         placeholder={props.placeholder}
-        onInput={(e) => {
-          setActive(0);
-          props.onQuery(e.currentTarget.value);
-        }}
+        value={props.text}
+        onInput={(e) => props.onQuery(e.currentTarget.value)}
         onKeyDown={onKey}
         spellcheck="false"
       />

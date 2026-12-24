@@ -1,11 +1,10 @@
 import type { CodeQuery, ReviewEvent, Thread } from "~/api";
 import type { DiffRow, DiffView } from "~/diff";
-import { type Command, changeSettings, currentSettings, openBoard } from "~/state";
+import { type Command, changeSettings, currentSettings, leavePull, openBoard, openOmnibar } from "~/state";
 import { type Point, qualifierOf, type Word } from "~/text";
 import { goBack, openInBrowser, toast } from "~/ui";
 import type { CodeAccess } from "./code/code-panel";
 import type { Finder } from "./code/find-bar";
-import type { FinderKind } from "./code/finders";
 import type { HoverCard } from "./code/hover";
 import type { Navigator } from "./navigator";
 import type { OverviewState } from "./overview/state";
@@ -25,7 +24,6 @@ interface Context {
   toggleViewed: (path: string, advance?: boolean) => void;
   copyLink: () => void;
   finish: (event: ReviewEvent) => void;
-  find: (what: FinderKind) => void;
   toggleTree: () => void;
   card: HoverCard;
   overview: OverviewState;
@@ -65,7 +63,7 @@ function only(isOpen: () => boolean, list: Command[], ids?: ReadonlySet<string>)
   );
 }
 
-/** Every action of the review screen. The help screen and the palette list them too. */
+/** Every action of the review screen. The help screen and the omnibar list them too. */
 export function reviewCommands(x: Context): Command[] {
   const { store, view, nav, overview } = x;
   const onFiles = () => nav.page() === "files";
@@ -276,11 +274,6 @@ export function reviewCommands(x: Context): Command[] {
     },
   ];
 
-  const history: Command[] = [
-    { id: "move.back", title: "Go back", group: "Move", keys: ["alt+ArrowLeft", "Backspace"], run: nav.back },
-    { id: "move.forward", title: "Go forward", group: "Move", keys: ["alt+ArrowRight"], run: nav.forward },
-  ];
-
   const review: Command[] = [
     {
       id: "review.comment",
@@ -370,7 +363,7 @@ export function reviewCommands(x: Context): Command[] {
     },
     {
       id: "review.finish",
-      title: "Finish the review",
+      title: store.reviewStarted() ? "Finish the review" : "Add a review",
       group: "Review",
       keys: ["mod+Enter"],
       run: () => x.finish("COMMENT"),
@@ -430,17 +423,18 @@ export function reviewCommands(x: Context): Command[] {
       id: "code.files",
       title: "Go to file",
       group: "Code",
-      keys: ["t", "mod+p"],
-      run: () => x.find("files"),
+      keys: ["t"],
+      run: () => openOmnibar(""),
     },
-    { id: "code.symbols", title: "Go to symbol", group: "Code", keys: ["T"], run: () => x.find("symbols") },
+    { id: "code.symbols", title: "Go to symbol", group: "Code", keys: ["T"], run: () => openOmnibar("#") },
     {
       id: "code.search",
       title: "Search the repository",
       group: "Code",
       keys: ["mod+shift+f"],
-      run: () => x.find("text"),
+      run: () => openOmnibar("%"),
     },
+    { id: "code.line", title: "Go to line", group: "Code", keys: ["mod+g"], run: () => openOmnibar(":") },
   ];
 
   const show: Command[] = [
@@ -571,7 +565,7 @@ export function reviewCommands(x: Context): Command[] {
         } else if (goBack()) {
           return;
         } else if (onOverview()) {
-          openBoard();
+          leavePull();
         } else if (active().hasSelection()) {
           active().clearSelection();
         } else if (x.finder.isOpen()) {
@@ -595,7 +589,6 @@ export function reviewCommands(x: Context): Command[] {
   return [
     ...only(onFiles, move),
     ...only(onOverview, talk),
-    ...history,
     ...only(onFiles, review, FILES_ONLY),
     ...only(onFiles, code, FILES_ONLY),
     ...only(onFiles, show, FILES_ONLY),

@@ -20,6 +20,8 @@
   --height-small: 24px;
   --height: 28px;
   --height-bar: 36px;
+  /* The omnibar, closed and open. */
+  --bar-width: clamp(620px, 44vw, 900px);
   --accent: #ff6b00;
   --ring: 0 0 0 1.5px var(--accent);
 }

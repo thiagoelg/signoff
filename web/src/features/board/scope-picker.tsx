@@ -46,6 +46,7 @@ export function ScopePicker(props: Props & { onPick: (scope: string) => void; on
     <Picker
       label={TEXT[props.kind].find}
       placeholder={TEXT[props.kind].find}
+      text={query()}
       onQuery={setQuery}
       items={fuzzyFilter(query().trim(), all(), (c) => c.label, LIMIT)}
       empty="Nothing on the board matches."

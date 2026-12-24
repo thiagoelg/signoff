@@ -1,14 +1,4 @@
-import {
-  createDeferred,
-  createEffect,
-  createMemo,
-  createSignal,
-  Match,
-  onSettled,
-  Show,
-  Switch,
-  untrack,
-} from "solid-js";
+import { createDeferred, createEffect, createMemo, createSignal, onSettled, Show, untrack } from "solid-js";
 import type { CodeQuery, Diff, DiffFile, PRRef, ReviewEvent, Thread } from "~/api";
 import { type DiffMatch, type DiffRow, DiffView } from "~/diff";
 import { createMount } from "~/lib/mount";
@@ -16,8 +6,9 @@ import {
   changeSettings,
   currentSettings,
   openBoard,
-  openPull,
+  openNextPull,
   registerCommands,
+  registerSources,
   reviewQueue,
   setOpenedPull,
 } from "~/state";
@@ -39,8 +30,8 @@ import {
 } from "~/ui";
 import { type CodeAccess, CodePanel } from "./code/code-panel";
 import { createFinder, FindBar } from "./code/find-bar";
-import { FileFinder, type FinderKind, SymbolFinder, TextFinder } from "./code/finders";
 import { createHover, HoverView } from "./code/hover";
+import { codeSources } from "./code/sources";
 import { reviewCommands } from "./commands";
 import { FileHeader } from "./files/file-header";
 import { createMenus } from "./files/menus";
@@ -87,7 +78,6 @@ function Screen(props: { pull: PRRef; metrics: Metrics }) {
   const [treeOpen, setTreeOpen] = createSignal(true);
   const [current, setCurrent] = createSignal("");
   const [finishing, setFinishing] = createSignal<ReviewEvent | null>(null);
-  const [finding, setFinding] = createSignal<FinderKind | null>(null);
   const [cursorThread, setCursorThread] = createSignal<string>();
   const card = createHover(store);
   const overview = createOverviewState(store);
@@ -207,6 +197,8 @@ function Screen(props: { pull: PRRef; metrics: Metrics }) {
     view.showFileStart(path);
   };
 
+  const reviewLabel = () => (store.reviewStarted() ? "Finish review" : "Add review");
+
   const toggleViewed = (path: string, advance = false) => {
     const value = !store.viewed().has(path);
     store.setFileViewed(path, value);
@@ -219,7 +211,7 @@ function Screen(props: { pull: PRRef; metrics: Metrics }) {
         view.goToFile(next);
       } else {
         toast("All files viewed.", {
-          action: { label: "Finish review", run: () => setFinishing("APPROVE") },
+          action: { label: reviewLabel(), run: () => setFinishing("APPROVE") },
         });
       }
     }
@@ -259,6 +251,7 @@ function Screen(props: { pull: PRRef; metrics: Metrics }) {
 
   const menus = createMenus({ store, view, nav, query: queryAt, compose, commentOnFile, toggleViewed });
 
+  registerSources(codeSources(store, nav));
   registerCommands(() =>
     reviewCommands({
       store,
@@ -272,7 +265,6 @@ function Screen(props: { pull: PRRef; metrics: Metrics }) {
       toggleViewed,
       copyLink: menus.copyLink,
       finish: setFinishing,
-      find: setFinding,
       toggleTree: () => setTreeOpen((v) => !v),
       card,
       overview,
@@ -394,7 +386,6 @@ function Screen(props: { pull: PRRef; metrics: Metrics }) {
     nav.showFiles();
     view.revealWidget(`draft:${id}`);
   };
-  const finderProps = { store, nav, onFile: nav.openFile, onClose: () => setFinding(null) };
 
   const showThread = (t: Thread) => {
     if (!t.outdated && view.revealWidget(`thread:${t.id}`)) {
@@ -411,7 +402,7 @@ function Screen(props: { pull: PRRef; metrics: Metrics }) {
       const i = queue.findIndex((p) => p.url === store.pull()?.url);
       const target = queue[(i + 1) % queue.length];
       if (target && target.url !== store.pull()?.url) {
-        openPull(target);
+        openNextPull(target);
       } else {
         openBoard();
       }
@@ -504,8 +495,12 @@ function Screen(props: { pull: PRRef; metrics: Metrics }) {
                     {currentSettings().layout === "split" ? "Unified" : "Split"}
                   </Button>
                 </Show>
-                <Button variant="main" keys="mod+Enter" onClick={() => setFinishing("COMMENT")}>
-                  Finish review
+                <Button
+                  variant={store.reviewStarted() ? "main" : undefined}
+                  keys="mod+Enter"
+                  onClick={() => setFinishing("COMMENT")}
+                >
+                  {reviewLabel()}
                   <Show when={store.reviewDraft().drafts.length}>{(n) => <Count value={n()} strong />}</Show>
                 </Button>
               </>
@@ -603,17 +598,6 @@ function Screen(props: { pull: PRRef; metrics: Metrics }) {
           />
         )}
       </Show>
-      <Switch>
-        <Match when={finding() === "files"}>
-          <FileFinder {...finderProps} />
-        </Match>
-        <Match when={finding() === "symbols"}>
-          <SymbolFinder {...finderProps} />
-        </Match>
-        <Match when={finding() === "text"}>
-          <TextFinder {...finderProps} />
-        </Match>
-      </Switch>
     </div>
   );
 }

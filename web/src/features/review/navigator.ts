@@ -1,5 +1,6 @@
 import { createSignal, flush } from "solid-js";
 import type { CodeAnswer, CodeQuery, Location, MovedTo, Side } from "~/api";
+import { registerSteps } from "~/state";
 import { toast, toastError } from "~/ui";
 import type { Range, ReviewStore } from "./store";
 
@@ -31,8 +32,7 @@ export function createNavigator(store: ReviewStore, diff: DiffAccess) {
   const [code, setCode] = createSignal<{ path: string; line: number; unit: number }>();
   const [results, setResults] = createSignal<Results>();
   const [searching, setSearching] = createSignal(false);
-  let back: Place[] = [];
-  let forward: Place[] = [];
+  const [places, setPlaces] = createSignal<{ back: Place[]; forward: Place[] }>({ back: [], forward: [] });
   let inCode = false;
   let running: AbortController | undefined;
 
@@ -43,11 +43,9 @@ export function createNavigator(store: ReviewStore, diff: DiffAccess) {
     const c = code();
     return inCode && codeOpen() && c ? { view: "code", ...c } : diff.place();
   };
-  const remember = () => {
-    const p = here();
-    if (p) {
-      back = [...back.slice(-99), p];
-      forward = [];
+  const remember = (from = here()) => {
+    if (from) {
+      setPlaces(({ back }) => ({ back: [...back.slice(-99), from], forward: [] }));
     }
   };
 
@@ -78,26 +76,27 @@ export function createNavigator(store: ReviewStore, diff: DiffAccess) {
       enterDiff();
     }
   };
-  const travel = (from: Place[], to: Place[]) => {
-    const target = from.pop();
+  const travel = (from: "back" | "forward", to: "back" | "forward") => {
+    const target = places()[from].at(-1);
     const p = here();
     if (target) {
-      if (p) {
-        to.push(p);
-      }
+      setPlaces((all) => ({ ...all, [from]: all[from].slice(0, -1), [to]: p ? [...all[to], p] : all[to] }));
       show(target);
     }
   };
+  registerSteps({
+    canGoBack: () => places().back.length > 0,
+    canGoForward: () => places().forward.length > 0,
+    back: () => travel("back", "forward"),
+    forward: () => travel("forward", "back"),
+  });
 
   /** Prefers the diff, so that comments stay one key away. */
   const open = (l: Pick<Location, "path" | "line" | "column">) => {
     if (store.endsAtHead()) {
       const from = here();
       if (diff.goTo(l.path, "RIGHT", l.line, l.column)) {
-        if (from) {
-          back.push(from);
-          forward = [];
-        }
+        remember(from);
         enterDiff();
         return;
       }
@@ -115,6 +114,18 @@ export function createNavigator(store: ReviewStore, diff: DiffAccess) {
       enterDiff();
     } else {
       showCode(path, 1, 0);
+    }
+  };
+
+  const currentFile = (): string | undefined => {
+    const p = here();
+    return p && p.view !== "overview" ? p.path : undefined;
+  };
+  const goToLine = (path: string, line: number) => {
+    if (inCode) {
+      openCode(path, line);
+    } else {
+      open({ path, line, column: 0 });
     }
   };
 
@@ -211,6 +222,8 @@ export function createNavigator(store: ReviewStore, diff: DiffAccess) {
     open,
     openFile,
     openCode,
+    currentFile,
+    goToLine,
     definition,
     references,
     search,
@@ -223,7 +236,5 @@ export function createNavigator(store: ReviewStore, diff: DiffAccess) {
     enter: (view: "diff" | "code") => {
       inCode = view === "code";
     },
-    back: () => travel(back, forward),
-    forward: () => travel(forward, back),
   };
 }

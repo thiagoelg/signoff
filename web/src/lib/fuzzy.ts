@@ -62,8 +62,13 @@ export function fuzzyFilter<T>(
   if (!query) {
     return hits.slice(0, limit);
   }
-  hits.sort((a, b) => b.score - a.score);
+  return byScore(hits).slice(0, limit);
+}
+
+/** Puts the best hits first. */
+export function byScore<T extends { score: number }>(hits: readonly T[]): T[] {
+  const sorted = hits.toSorted((a, b) => b.score - a.score);
   // Scattered letters are only noise next to results that contain the query.
-  const threshold = hits[0]?.score > WHOLE_MATCH / 2 ? WHOLE_MATCH / 2 : Number.NEGATIVE_INFINITY;
-  return hits.filter((h) => h.score > threshold).slice(0, limit);
+  const threshold = sorted[0]?.score > WHOLE_MATCH / 2 ? WHOLE_MATCH / 2 : Number.NEGATIVE_INFINITY;
+  return sorted.filter((h) => h.score > threshold);
 }

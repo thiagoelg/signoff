@@ -1,6 +1,16 @@
 import { Show } from "solid-js";
-import { hostNames, openBoard, openedPull, route, runCommand } from "~/state";
-import { BarLink, HostTag, Icon, IconButton, Kbd, Logo, Tag } from "~/ui";
+import {
+  canGoBack,
+  canGoForward,
+  openBoard,
+  openedPull,
+  openOmnibar,
+  route,
+  runCommand,
+  stepBack,
+  stepForward,
+} from "~/state";
+import { BarLink, Icon, IconButton, Kbd, Logo, Tag } from "~/ui";
 import s from "./appbar.module.css";
 
 /** Names the state of the opened pull request, unless it is simply open. */
@@ -21,37 +31,67 @@ export function AppBar() {
     const r = route();
     return r.page === "pull" ? r.ref : undefined;
   };
+  const fullName = () => {
+    const r = ref();
+    return r && `${r.host}/${r.owner}/${r.repo}#${r.number}`;
+  };
   return (
     <header class={s.bar}>
       <div class={s.side}>
-        <IconButton icon="back" label="Back to the board" keys="g b" disabled={!ref()} onClick={openBoard} />
         <button type="button" class={s.brand} onClick={openBoard}>
           <Logo size={18} />
           Signoff
         </button>
       </div>
-      <button
-        type="button"
-        class={s.search}
-        aria-label="Search pull requests and commands"
-        onClick={() => runCommand("app.palette")}
-      >
-        <Icon name="search" />
-        <Show when={ref()} fallback={<span class="clip">Search pull requests and commands</span>}>
-          {(r) => (
-            <>
-              <Show when={openedPull()}>{(p) => <strong class="clip">{p().title}</strong>}</Show>
-              <Show when={openedState()}>{(state) => <Tag>{state()}</Tag>}</Show>
-              <HostTag host={r().host} hosts={hostNames()} />
-              <span class="nowrap">
-                {r().owner}/{r().repo}#{r().number}
-              </span>
-            </>
-          )}
-        </Show>
-        <span class="spacer" />
-        <Kbd keys="mod+k" />
-      </button>
+      <div class={s.center}>
+        <IconButton
+          icon="back"
+          label="Go back"
+          keys="alt+ArrowLeft"
+          disabled={!canGoBack()}
+          onClick={stepBack}
+        />
+        <IconButton
+          icon="forward"
+          label="Go forward"
+          keys="alt+ArrowRight"
+          disabled={!canGoForward()}
+          onClick={stepForward}
+        />
+        <button
+          type="button"
+          class={s.search}
+          aria-label="Go to anything"
+          data-hint={fullName()}
+          onClick={() => openOmnibar("")}
+        >
+          <Show
+            when={ref()}
+            fallback={
+              <>
+                <Icon name="search" />
+                <span class="clip">Go to a pull request</span>
+              </>
+            }
+          >
+            {(r) => (
+              <>
+                <Icon name="pull" />
+                <strong class="clip">{openedPull()?.title}</strong>
+                <Show when={openedState()}>{(state) => <Tag>{state()}</Tag>}</Show>
+                <span class="spacer" />
+                <span class={s.place}>
+                  <span class={`${s.repo} clip`}>{r().repo}</span>#{r().number}
+                </span>
+              </>
+            )}
+          </Show>
+          <Show when={!ref()}>
+            <span class="spacer" />
+          </Show>
+          <Kbd keys="mod+k" />
+        </button>
+      </div>
       <div class={`${s.side} ${s.end}`}>
         <Show when={ref()}>
           {(r) => (
