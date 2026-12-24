@@ -10,10 +10,26 @@ Signoff is a fast desktop tool for reviewing GitHub pull requests. It works with
 
 ## Start
 
-Build and run it. Building needs Go 1.27, Node 26 and pnpm.
+Download the program for your system from the [latest release](https://github.com/thiagoelg/signoff/releases/latest). It is a single file.
+
+| System | File |
+| --- | --- |
+| Linux | [`signoff-linux-amd64`](https://github.com/thiagoelg/signoff/releases/latest/download/signoff-linux-amd64), or [`signoff-linux-arm64`](https://github.com/thiagoelg/signoff/releases/latest/download/signoff-linux-arm64) for ARM |
+| macOS | [`signoff-darwin-arm64`](https://github.com/thiagoelg/signoff/releases/latest/download/signoff-darwin-arm64) for Apple silicon, or [`signoff-darwin-amd64`](https://github.com/thiagoelg/signoff/releases/latest/download/signoff-darwin-amd64) for Intel |
+| Windows | [`signoff-windows-amd64.exe`](https://github.com/thiagoelg/signoff/releases/latest/download/signoff-windows-amd64.exe), or [`signoff-windows-arm64.exe`](https://github.com/thiagoelg/signoff/releases/latest/download/signoff-windows-arm64.exe) for ARM |
+
+On Linux and macOS, download it in a terminal and make it executable. Replace the file name with the one for your system:
 
 ```sh
-make build
+curl -fL -o signoff https://github.com/thiagoelg/signoff/releases/latest/download/signoff-linux-amd64
+chmod +x signoff
+```
+
+The programs are not signed. macOS blocks one that you downloaded with a browser, until you run `xattr -d com.apple.quarantine <file>`. Windows may warn you on the first start: choose "More info", then "Run anyway". `SHA256SUMS` in the release has the checksums.
+
+Then start it. On Windows, the program is called `signoff-windows-amd64.exe` unless you rename it.
+
+```sh
 ./signoff                     # the board
 ./signoff owner/repo#123      # one pull request, also as a URL
 ./signoff demo                # try everything on a fake GitHub on your machine
@@ -24,7 +40,7 @@ The first start leads you through what is missing. Signoff can download the GitH
 
 The window is a Chromium-based browser in app mode, apart from your own tabs and extensions, or a tab of your default browser if there is none. Links to web pages open in your default browser. `./signoff --help` lists all flags.
 
-To start it from your app launcher on Linux, run `make install`. It copies the program to `~/.local/bin` and adds an entry with the icon. Run it again after an update, then quit Signoff in the tray and start it again. `signoff uninstall` removes both, but keeps your settings and drafts.
+To start it from your app launcher on Linux, run `./signoff install`. It copies the program to `~/.local/bin` and adds an entry with the icon. Run it again after an update, then quit Signoff in the tray and start it again. `signoff uninstall` removes both, but keeps your settings and drafts.
 
 Signoff stays in the system tray after you close its window, so it opens faster and keeps the board fresh. The menu of the icon shows how many pull requests wait for your review, opens the board in a window or in a browser tab, starts Signoff at login, and quits it. "Open Signoff" brings the open window to the front. Without a tray, as in GNOME without an extension, Signoff ends with its last window.
 
@@ -124,12 +140,18 @@ The MCP server has no tool for publishing, and Signoff refuses every request fro
 
 ## Development
 
+Building needs Go 1.27, Node 26 and pnpm.
+
 ```sh
+make build                      # the program for your system, as ./signoff
+make install                    # build it and add it to the app launcher on Linux
 make check test                 # linters, module boundaries and all tests
 make generate                   # after changing internal/core
-make release                    # binaries for all platforms in release/
+make release                    # binaries for all platforms in release/. Only a Mac builds the macOS ones with the menu bar icon
 cd web && pnpm test --watch
 ```
+
+To publish a release, push a version tag, such as `git tag v0.1.0 && git push origin v0.1.0`. GitHub Actions then builds the binaries and publishes them as a GitHub release. A tag with a hyphen, such as `v0.1.0-rc.1`, becomes a pre-release.
 
 ### Modules
 
