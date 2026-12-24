@@ -310,20 +310,24 @@ func TestOpenLink(t *testing.T) {
 
 func TestSignIn(t *testing.T) {
 	c := startStack(t, false)
-	var signIn core.SignIn
+	var signIn, second core.SignIn
 	c.must("POST", "/api/code", nil, &signIn)
+	c.must("POST", "/api/code", nil, &second)
 	jar, _ := cookiejar.New(nil)
-	browser, other := &http.Client{Jar: jar}, &http.Client{}
+	stay := func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }
+	browser, other := &http.Client{Jar: jar, CheckRedirect: stay}, &http.Client{CheckRedirect: stay}
 	for _, tc := range []struct {
 		name   string
 		client *http.Client
 		query  string
 		want   int
 	}{
-		{"first use of the code", browser, "?code=" + signIn.Code, 200},
+		{"first use of the code", browser, "?code=" + signIn.Code, 303},
 		{"the page after signing in", browser, "", 200},
-		{"the same browser opens the link again", browser, "?code=" + signIn.Code, 200},
+		{"the same browser opens the link again", browser, "?code=" + signIn.Code, 303},
 		{"another browser uses the same code", other, "?code=" + signIn.Code, 403},
+		{"a signed-in browser uses a new code", browser, "?code=" + second.Code, 303},
+		{"another browser uses that code", other, "?code=" + second.Code, 403},
 		{"the token is no code", other, "?code=" + token, 403},
 		{"the token in the address", other, "?token=" + token, 403},
 	} {

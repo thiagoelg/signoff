@@ -98,8 +98,10 @@ func (s *Server) guard(next http.Handler) http.Handler {
 			token = c.Value
 		}
 		if code := r.URL.Query().Get("code"); code != "" && r.Method == http.MethodGet && r.URL.Path == "/" {
+			signedIn := s.valid(token)
 			// Another user could read the code before the browser uses it.
-			if !s.valid(token) && (!fromSameUser(r) || !s.codes.redeem(code)) {
+			redeemed := (signedIn || fromSameUser(r)) && s.codes.redeem(code)
+			if !signedIn && !redeemed {
 				http.Error(w, "this link has expired; open Signoff again", http.StatusForbidden)
 				return
 			}
