@@ -3,8 +3,11 @@ module github.com/thiagoelg/signoff
 go 1.27.5
 
 require (
+	fyne.io/systray v1.12.2
 	github.com/alecthomas/chroma/v2 v2.27.0
+	github.com/godbus/dbus/v5 v5.2.4
 	github.com/modelcontextprotocol/go-sdk v1.9.1
+	golang.org/x/sys v0.51.0
 )
 
 require (
@@ -21,7 +24,6 @@ require (
 	golang.org/x/mod v0.33.0 // indirect
 	golang.org/x/oauth2 v0.35.0 // indirect
 	golang.org/x/sync v0.20.0 // indirect
-	golang.org/x/sys v0.41.0 // indirect
 	golang.org/x/time v0.15.0 // indirect
 	golang.org/x/tools v0.42.0 // indirect
 	gopkg.in/yaml.v2 v2.4.0 // indirect

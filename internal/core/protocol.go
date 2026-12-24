@@ -8,3 +8,9 @@ const (
 	// drafts but publish nothing.
 	AgentHeader = "X-Signoff-Agent"
 )
+
+// WindowRequest asks the running server to open a window, or a tab of the default browser.
+type WindowRequest struct {
+	Route string `json:"route"`
+	Tab   bool   `json:"tab"`
+}

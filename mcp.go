@@ -6,6 +6,8 @@ import (
 	"os/signal"
 	"syscall"
 
+	"github.com/thiagoelg/signoff/internal/core"
+	"github.com/thiagoelg/signoff/internal/install"
 	"github.com/thiagoelg/signoff/internal/launch"
 	"github.com/thiagoelg/signoff/internal/mcp"
 )
@@ -26,7 +28,7 @@ func serveMCP(o options, announcement string) error {
 		if err != nil {
 			return err
 		}
-		return launch.Open(linkTo(*i, route), o.browser)
+		return askForWindow(*i, core.WindowRequest{Route: route, Tab: o.browser})
 	}
 	return mcp.Serve(ctx, mcp.New(version, connect, show))
 }
@@ -36,7 +38,10 @@ func (o options) serverArgs() []string {
 	if o.demo {
 		args = append(args, "demo")
 	}
-	args = append(args, "--no-open", "--idle", o.idle.String())
+	args = append(args, install.Hidden)
+	if o.keepRunning {
+		args = append(args, "--keep-running")
+	}
 	if o.readOnly {
 		args = append(args, "--read-only")
 	}

@@ -15,6 +15,8 @@ const (
 	prefetchMirrors = 6
 	prefetchWorkers = 4
 	prefetchTimeout = 3 * time.Minute
+	firstRefresh    = 30 * time.Second
+	refreshEvery    = 5 * time.Minute
 )
 
 func (a *App) CachedBoard(host string) *core.Board {
@@ -36,9 +38,45 @@ func (a *App) Board(ctx context.Context, host string) (*core.Board, error) {
 	}
 	if !slices.ContainsFunc(board.Columns, func(c core.ColumnItems) bool { return c.Problem != "" }) {
 		a.Store.CachePut("board/"+host, board)
+		a.Events.Publish(core.Event{Type: core.EventTypeBoard})
 	}
 	a.tasks.start(func(ctx context.Context) { a.prefetch(ctx, board) })
 	return board, nil
+}
+
+// KeepBoardsFresh loads all boards now and then, for as long as ctx lasts.
+func (a *App) KeepBoardsFresh(ctx context.Context) {
+	wait := time.After(firstRefresh)
+	for {
+		select {
+		case <-ctx.Done():
+			return
+		case <-wait:
+		}
+		for _, h := range a.Hosts {
+			// The next round tries again, for example after the computer was offline.
+			_, _ = a.Board(ctx, h.Info.Name)
+		}
+		wait = time.After(refreshEvery)
+	}
+}
+
+// ToReview counts the pull requests that wait for a review. It is false when the
+// user has deleted that column, or when no board has loaded yet.
+func (a *App) ToReview() (int, bool) {
+	count, known := 0, false
+	for _, h := range a.Hosts {
+		board := a.CachedBoard(h.Info.Name)
+		if board == nil {
+			continue
+		}
+		at := slices.IndexFunc(board.Columns, func(c core.ColumnItems) bool { return c.ID == core.ToReviewColumn })
+		if at >= 0 {
+			count += len(board.Shown()[at])
+			known = true
+		}
+	}
+	return count, known
 }
 
 func (a *App) Search(ctx context.Context, host, query string) ([]core.PRSummary, error) {

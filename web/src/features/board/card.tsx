@@ -2,7 +2,18 @@ import type { JSX } from "@solidjs/web";
 import { Match, Show, Switch } from "solid-js";
 import type { PRSummary } from "~/api";
 import { hostNames, routeTo } from "~/state";
-import { Age, Avatar, CheckIcon, HostTag, Icon, IconButton, LineCount, MiddleClip, StatusText } from "~/ui";
+import {
+  Age,
+  Avatar,
+  CheckIcon,
+  HostTag,
+  Icon,
+  IconButton,
+  LineCount,
+  MiddleClip,
+  openInBrowser,
+  StatusText,
+} from "~/ui";
 import s from "./card.module.css";
 import { dragged, endDrag, startDrag, target } from "./drag";
 import { columns, isAmbiguous, MERGED_COLUMN, pullOf, searchColumnOf } from "./store";
@@ -87,7 +98,7 @@ export function Card(props: Props) {
                 onClick={(e) => {
                   e.preventDefault();
                   e.stopPropagation();
-                  window.open(pull().url, "_blank", "noopener");
+                  openInBrowser(pull().url);
                 }}
               />
             </span>

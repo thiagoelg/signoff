@@ -1,5 +1,5 @@
 import { createEffect, createRoot, createSignal, createStore, flush, snapshot } from "solid-js";
-import { api, type Boot, type PRSummary, type Settings } from "~/api";
+import { api, type Boot, connect, type PRSummary, type Settings } from "~/api";
 import { toastError } from "~/ui";
 
 const SAVE_DELAY = 400;
@@ -7,6 +7,7 @@ const SAVE_DELAY = 400;
 const [boot, setBoot] = createSignal<Boot>();
 // A store, so that a change re-runs only what uses that one setting.
 const [settings, setSettings] = createStore({} as Settings);
+const [connected, setConnected] = createSignal(true);
 let saveTimer = 0;
 
 const changeStore = (change: Partial<Settings>) =>
@@ -14,7 +15,7 @@ const changeStore = (change: Partial<Settings>) =>
     Object.assign(all, change);
   });
 
-export { boot };
+export { boot, connected };
 
 /** The settings. Call only after startSession() has finished. */
 export const currentSettings = (): Settings => settings;
@@ -23,6 +24,7 @@ export const hostNames = (): string[] => boot()?.hosts.map((h) => h.name) ?? [];
 
 export async function startSession(): Promise<void> {
   const b = await api.boot();
+  connect(setConnected);
   flush(() => {
     changeStore(b.settings);
     setBoot(b);

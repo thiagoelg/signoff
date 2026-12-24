@@ -89,4 +89,11 @@ func Announce(file string, i Instance) error {
 	return os.WriteFile(file, data, 0o600)
 }
 
-func Withdraw(file string) { _ = os.Remove(file) }
+// Withdraw leaves the file alone if another server has announced itself since.
+func Withdraw(file string, i Instance) {
+	data, err := os.ReadFile(file)
+	var announced Instance
+	if err == nil && json.Unmarshal(data, &announced) == nil && announced == i {
+		_ = os.Remove(file)
+	}
+}

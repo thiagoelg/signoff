@@ -79,9 +79,10 @@ export interface Event {
    */
   pr?: string;
 }
+export const EventTypeBoard = "board";
 export const EventTypeRepo = "repo";
 export const EventTypeDrafts = "drafts";
-export type EventType = typeof EventTypeRepo | typeof EventTypeDrafts;
+export type EventType = typeof EventTypeBoard | typeof EventTypeRepo | typeof EventTypeDrafts;
 
 //////////
 // source: conversation.go
@@ -289,6 +290,13 @@ export const ClientHeader = "X-Signoff";
  * drafts but publish nothing.
  */
 export const AgentHeader = "X-Signoff-Agent";
+/**
+ * WindowRequest asks the running server to open a window, or a tab of the default browser.
+ */
+export interface WindowRequest {
+  route: string;
+  tab: boolean;
+}
 
 //////////
 // source: pull_request.go
@@ -524,6 +532,10 @@ export interface Settings {
    */
   boardScope: string;
 }
+/**
+ * ToReviewColumn is the ID of the column for reviews that others asked the user for.
+ */
+export const ToReviewColumn = "to-review";
 export interface HostInfo {
   name: string;
   user: string;

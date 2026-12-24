@@ -2,10 +2,13 @@ VERSION ?= $(shell git describe --tags --always --dirty 2>/dev/null || echo dev)
 LDFLAGS := -s -w -X main.version=$(VERSION)
 PLATFORMS := linux/amd64 linux/arm64 darwin/amd64 darwin/arm64 windows/amd64 windows/arm64
 
-.PHONY: build web generate check test release clean
+.PHONY: build install web generate check test release clean
 
 build: web
 	go build -trimpath -ldflags "$(LDFLAGS)" -o signoff$(shell go env GOEXE) .
+
+install: build
+	./signoff install
 
 web:
 	cd web && pnpm install --frozen-lockfile && pnpm build

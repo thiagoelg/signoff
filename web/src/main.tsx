@@ -7,8 +7,8 @@ import { Help } from "~/features/help";
 import { Palette } from "~/features/palette";
 import { ReviewScreen } from "~/features/review";
 import { SettingsDialog } from "~/features/settings";
-import { listenForKeys, registerCommands, route, startSession } from "~/state";
-import { Button, Empty, HintHost, MenuHost, Toasts } from "~/ui";
+import { connected, listenForKeys, registerCommands, route, startSession } from "~/state";
+import { Banner, Button, Empty, HintHost, MenuHost, sendLinksToBrowser, Toasts } from "~/ui";
 import s from "./crash.module.css";
 
 type Overlay = "palette" | "help" | "settings";
@@ -46,6 +46,9 @@ function App() {
   ]);
   return (
     <>
+      <Show when={!connected()}>
+        <Banner bad>Signoff has stopped. Close this window and start it again.</Banner>
+      </Show>
       <AppBar />
       <Show when={pull()} keyed fallback={<BoardScreen />}>
         {(ref) => <ReviewScreen pull={ref} />}
@@ -85,6 +88,7 @@ const root = document.getElementById("app")!;
 startSession().then(
   () => {
     listenForKeys();
+    sendLinksToBrowser();
     render(
       () => (
         <Errored fallback={(error) => <Crash error={error()} />}>

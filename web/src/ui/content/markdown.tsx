@@ -1,4 +1,5 @@
 import { createEffect } from "solid-js";
+import { openInBrowser } from "../action/browser";
 import { linkClass } from "../action/link";
 import s from "./markdown.module.css";
 
@@ -59,7 +60,7 @@ export function Markdown(props: {
       return;
     }
     if (e.ctrlKey || e.metaKey || !props.onLink?.(link.href)) {
-      window.open(link.href, "_blank", "noopener");
+      openInBrowser(link.href);
     }
   };
   return (

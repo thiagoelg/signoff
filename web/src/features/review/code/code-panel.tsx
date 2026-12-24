@@ -3,7 +3,18 @@ import type { FileText } from "~/api";
 import { type CodeRow, CodeView } from "~/code";
 import { currentSettings } from "~/state";
 import { type Metrics, type Point, qualifierOf, type Word } from "~/text";
-import { copyText, IconButton, Link, type MenuItem, openMenu, Panel, PanelHead, Tag, toastError } from "~/ui";
+import {
+  copyText,
+  IconButton,
+  Link,
+  type MenuItem,
+  openInBrowser,
+  openMenu,
+  Panel,
+  PanelHead,
+  Tag,
+  toastError,
+} from "~/ui";
 import type { Navigator } from "../navigator";
 import type { ReviewStore } from "../store";
 import s from "./code-panel.module.css";
@@ -98,7 +109,7 @@ export function CodePanel(props: Props) {
         run: () => word && props.nav.references(query(word.at, word.word)),
       },
       null,
-      { label: "Open on GitHub", run: () => window.open(url, "_blank", "noopener") },
+      { label: "Open on GitHub", run: () => openInBrowser(url) },
     ];
     openMenu({ x: e.clientX, y: e.clientY }, items);
   };

@@ -6,6 +6,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"runtime"
+	"time"
 )
 
 // Chromium-based browsers can show a page in a window of its own, without tabs
@@ -37,16 +38,65 @@ func appBrowsers() []string {
 	return []string{"helium-browser", "helium", "google-chrome-stable", "google-chrome", "chromium", "chromium-browser", "brave-browser", "brave", "microsoft-edge-stable", "microsoft-edge", "vivaldi-stable", "vivaldi"}
 }
 
-// Open shows url in an app window, or in the default browser when plain is true
-// or no suitable browser is installed.
-func Open(url string, plain bool) error {
-	if !plain {
-		for _, b := range appBrowsers() {
-			if bin, err := exec.LookPath(b); err == nil {
-				return start(bin, "--app="+url, "--class=signoff")
-			}
+const closeTimeout = 3 * time.Second
+
+// Window is a browser process that shows only Signoff.
+type Window struct {
+	process *os.Process
+	closed  chan struct{}
+}
+
+// OpenWindow shows url in a window of its own. The browser keeps what it stores in profile,
+// apart from the tabs and extensions of the user.
+// It returns nil when no suitable browser is installed.
+func OpenWindow(url, profile string) (*Window, error) {
+	for _, b := range appBrowsers() {
+		if bin, err := exec.LookPath(b); err == nil {
+			return openWith(bin, url, profile)
 		}
 	}
+	return nil, nil
+}
+
+func openWith(bin, url, profile string) (*Window, error) {
+	cmd := exec.Command(bin, "--app="+url, "--user-data-dir="+profile, "--class=signoff",
+		"--no-first-run", "--no-default-browser-check", "--hide-crash-restore-bubble")
+	ownGroup(cmd)
+	if err := cmd.Start(); err != nil {
+		return nil, err
+	}
+	w := &Window{process: cmd.Process, closed: make(chan struct{})}
+	go func() {
+		_ = cmd.Wait()
+		close(w.closed)
+	}()
+	return w, nil
+}
+
+func (w *Window) Closed() bool {
+	select {
+	case <-w.closed:
+		return true
+	default:
+		return false
+	}
+}
+
+// Close gives the page a moment to save what it has not saved yet.
+func (w *Window) Close() {
+	if w.Closed() {
+		return
+	}
+	terminate(w.process)
+	select {
+	case <-w.closed:
+	case <-time.After(closeTimeout):
+		killGroup(w.process)
+	}
+}
+
+// OpenLink shows url in the default browser.
+func OpenLink(url string) error {
 	switch runtime.GOOS {
 	case "darwin":
 		return start("open", url)

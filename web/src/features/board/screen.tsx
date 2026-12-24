@@ -23,6 +23,7 @@ import {
   IconButton,
   Kbd,
   type MenuItem,
+  openInBrowser,
   openMenu,
   SearchField,
   toast,
@@ -299,7 +300,7 @@ export function BoardScreen() {
             {
               label: "Open on GitHub",
               keys: "g h",
-              run: () => void window.open(pull.url, "_blank", "noopener"),
+              run: () => openInBrowser(pull.url),
             },
             { label: "Copy link", keys: "y", run: () => void copyText(pull.url) },
             { label: "Copy branch name", run: () => void copyText(pull.headRef) },
@@ -521,7 +522,7 @@ export function BoardScreen() {
       run: onCurrent(() => {
         const pull = currentPull();
         if (pull) {
-          window.open(pull.url, "_blank", "noopener");
+          openInBrowser(pull.url);
         }
       }),
     },

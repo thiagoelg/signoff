@@ -12,6 +12,7 @@ import {
   Markdown,
   type MenuItem,
   OnBack,
+  openInBrowser,
   openMenu,
   Tag,
 } from "~/ui";
@@ -80,7 +81,7 @@ export function CommentView(props: Props) {
       ...own,
       { label: "Copy text", run: () => copyText(c.body, "Text") },
       { label: "Copy link", run: () => copyText(c.url, "Link") },
-      { label: "Open on GitHub", run: () => window.open(c.url, "_blank", "noopener") },
+      { label: "Open on GitHub", run: () => openInBrowser(c.url) },
     ]);
   };
   const text = () => (

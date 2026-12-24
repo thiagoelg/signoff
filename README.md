@@ -27,7 +27,11 @@ make build
 ./signoff --read-only         # look around without changing anything on GitHub
 ```
 
-The window is a Chromium-based browser in app mode, or a tab of your default browser if there is none. `./signoff --help` lists all flags.
+The window is a Chromium-based browser in app mode, apart from your own tabs and extensions, or a tab of your default browser if there is none. Links to web pages open in your default browser. `./signoff --help` lists all flags.
+
+To start it from your app launcher on Linux, run `make install`. It copies the program to `~/.local/bin` and adds an entry with the icon. Run it again after an update, then quit Signoff in the tray and start it again. `signoff uninstall` removes both, but keeps your settings and drafts.
+
+Signoff stays in the system tray after you close its window, so it opens faster and keeps the board fresh. The menu of the icon shows how many pull requests wait for your review, opens the board in a window or in a browser tab, starts Signoff at login, and quits it. Without a tray, as in GNOME without an extension, Signoff ends with its last window.
 
 ## Follow your pull requests on a board
 
@@ -117,7 +121,7 @@ cd web && pnpm test --watch
 
 ### Modules
 
-`main.go` starts the program and `wire.go` connects the modules. Everything else depends on `internal/core`, which holds the shared types.
+`main.go` starts the program, `wire.go` connects the modules, and `desktop.go` handles windows and the tray. Everything else depends on `internal/core`, which holds the shared types.
 
 | Module | Job |
 | --- | --- |
@@ -130,6 +134,7 @@ cd web && pnpm test --watch
 | `internal/server` | The HTTP API for the window and for agents |
 | `internal/mcp` | Tools for agents, on top of the HTTP API |
 | `internal/launch` | Opening the window and finding a running Signoff |
+| `internal/tray`, `internal/install` | The tray icon, the app launcher entry and the start at login |
 | `internal/demo` | The fake GitHub for `signoff demo` and for tests |
 | `web/src` | The user interface, in layers: `lib`, `api`, `text`, `diff` and `code`, `ui`, `state`, `features`. `theme` has the colors, sizes and fonts. |
 

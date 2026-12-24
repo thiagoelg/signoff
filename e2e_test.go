@@ -13,6 +13,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/thiagoelg/signoff/internal/app"
 	"github.com/thiagoelg/signoff/internal/core"
 	"github.com/thiagoelg/signoff/internal/demo"
 	"github.com/thiagoelg/signoff/internal/ghauth"
@@ -27,6 +28,9 @@ type client struct {
 	url  string
 	hub  *demo.Hub
 	pull string
+	app  *app.App
+	// opened lists what the server showed on the desktop.
+	opened []string
 }
 
 func startStack(t *testing.T, readOnly bool) *client {
@@ -53,9 +57,21 @@ func startStack(t *testing.T, readOnly bool) *client {
 		t.Fatal(err)
 	}
 	t.Cleanup(b.close)
-	srv := httptest.NewServer(server.New(b.app, token, web.Files()))
+	c := &client{t: t, hub: hub, pull: "/api/pulls/" + demo.HostName + "/kite/kite/1"}
+	srv := httptest.NewServer(server.New(b.app, token, web.Files(), c))
 	t.Cleanup(srv.Close)
-	return &client{t: t, url: srv.URL, hub: hub, pull: "/api/pulls/" + demo.HostName + "/kite/kite/1"}
+	c.url, c.app = srv.URL, b.app
+	return c
+}
+
+func (c *client) OpenLink(url string) error {
+	c.opened = append(c.opened, url)
+	return nil
+}
+
+func (c *client) OpenWindow(route string, tab bool) error {
+	c.opened = append(c.opened, fmt.Sprintf("window %s %t", route, tab))
+	return nil
 }
 
 func (c *client) do(method, path string, body, out any) int {
@@ -274,6 +290,41 @@ func TestBoard(t *testing.T) {
 	c.must("GET", "/api/repos/"+demo.HostName, nil, &repos)
 	if len(repos) != 5 || repos[0].Repo != "website" || !repos[0].Added || repos[0].OpenPulls != 2 {
 		t.Errorf("followed repositories: %+v", repos)
+	}
+}
+
+func TestOpenLink(t *testing.T) {
+	c := startStack(t, false)
+	page := "https://github.com/kite/kite/pull/1"
+	c.must("POST", "/api/open", map[string]string{"url": page}, nil)
+	for _, bad := range []string{"", "file:///etc/passwd", "javascript:alert(1)", "/usr/bin/true", "--help"} {
+		if status := c.do("POST", "/api/open", map[string]string{"url": bad}, nil); status != http.StatusBadRequest {
+			t.Errorf("%q: status %d", bad, status)
+		}
+	}
+	if !slices.Equal(c.opened, []string{page}) {
+		t.Errorf("opened %q", c.opened)
+	}
+}
+
+func TestOpenWindow(t *testing.T) {
+	c := startStack(t, false)
+	ask := core.WindowRequest{Route: "pr/github.com/kite/kite/1"}
+	c.must("POST", "/api/window", ask, nil)
+	if !slices.Equal(c.opened, []string{"window pr/github.com/kite/kite/1 false"}) {
+		t.Errorf("opened %q", c.opened)
+	}
+}
+
+func TestToReview(t *testing.T) {
+	c := startStack(t, false)
+	if _, known := c.app.ToReview(); known {
+		t.Error("nothing has loaded yet")
+	}
+	var board core.Board
+	c.must("GET", "/api/board/"+demo.HostName, nil, &board)
+	if count, known := c.app.ToReview(); !known || count != len(board.Shown()[0]) || count == 0 {
+		t.Errorf("to review: %d %v", count, known)
 	}
 }
 

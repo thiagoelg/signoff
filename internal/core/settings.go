@@ -24,9 +24,12 @@ func DefaultSettings() Settings {
 	}
 }
 
+// ToReviewColumn is the ID of the column for reviews that others asked the user for.
+const ToReviewColumn = "to-review"
+
 func DefaultColumns() []Column {
 	return []Column{
-		{ID: "to-review", Title: "To review", Query: "is:open review-requested:@me archived:false sort:updated-desc", Cards: []Card{}},
+		{ID: ToReviewColumn, Title: "To review", Query: "is:open review-requested:@me archived:false sort:updated-desc", Cards: []Card{}},
 		{ID: "reviewed", Title: "Reviewed", Query: "is:open reviewed-by:@me -author:@me -review-requested:@me archived:false sort:updated-desc", Cards: []Card{}},
 		{ID: "tracked", Title: "Tracked", Cards: []Card{}},
 		{ID: "mine", Title: "My PRs", Query: "is:open author:@me -review:approved archived:false sort:updated-desc", Cards: []Card{}},

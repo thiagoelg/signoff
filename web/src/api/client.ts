@@ -54,7 +54,7 @@ async function request<T>(
     if (signal?.aborted) {
       throw e;
     }
-    throw new ApiError("Signoff is not running any more. Start it again and reload this window.", 0);
+    throw new ApiError("Signoff has stopped. Close this window and start it again.", 0);
   }
   if (res.status === 204) {
     return undefined as T;
@@ -89,6 +89,8 @@ export const api = {
   boot: () => get<Boot>("/api/boot"),
   /** `keepalive` lets the request finish after the window has closed. */
   saveSettings: (s: Settings, keepalive = false) => request<void>("PUT", "/api/settings", s, { keepalive }),
+  /** Shows a web page in the default browser, where the user is signed in to GitHub. */
+  openLink: (url: string) => request<void>("POST", "/api/open", { url }),
   cachedBoard: (host: string) =>
     get<Board | undefined>(`/api/board/${encodeURIComponent(host)}`, { cached: 1 }),
   board: (host: string) => get<Board>(`/api/board/${encodeURIComponent(host)}`),

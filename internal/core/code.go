@@ -71,6 +71,7 @@ type Event struct {
 type EventType string
 
 const (
+	EventTypeBoard  EventType = "board"
 	EventTypeRepo   EventType = "repo"
 	EventTypeDrafts EventType = "drafts"
 )

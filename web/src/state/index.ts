@@ -12,6 +12,7 @@ export { openBoard, openPull, parsePullLink, route, routeTo } from "./router";
 export {
   boot,
   changeSettings,
+  connected,
   currentSettings,
   hostNames,
   openedPull,

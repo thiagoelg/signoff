@@ -2,7 +2,7 @@ import type { CodeQuery, ReviewEvent, Thread } from "~/api";
 import type { DiffRow, DiffView } from "~/diff";
 import { type Command, changeSettings, currentSettings, openBoard } from "~/state";
 import { type Point, qualifierOf, type Word } from "~/text";
-import { goBack, toast } from "~/ui";
+import { goBack, openInBrowser, toast } from "~/ui";
 import type { CodeAccess } from "./code/code-panel";
 import type { Finder } from "./code/find-bar";
 import type { FinderKind } from "./code/finders";
@@ -552,7 +552,12 @@ export function reviewCommands(x: Context): Command[] {
       title: "Open on GitHub",
       group: "Pull request",
       keys: ["g h"],
-      run: () => window.open(store.pull()?.url, "_blank", "noopener"),
+      run: () => {
+        const pull = store.pull();
+        if (pull) {
+          openInBrowser(pull.url);
+        }
+      },
     },
     {
       id: "pull.escape",

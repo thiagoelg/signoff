@@ -12,7 +12,6 @@ import (
 	"net/http"
 	"strconv"
 	"strings"
-	"sync/atomic"
 	"time"
 
 	"github.com/thiagoelg/signoff/internal/app"
@@ -26,19 +25,26 @@ const (
 	cookieLifetime = 365 * 24 * 60 * 60
 )
 
+// Desktop shows things outside of the server.
+type Desktop interface {
+	// OpenWindow shows a route of the web UI, in a tab of the default browser if asked.
+	OpenWindow(route string, tab bool) error
+	// OpenLink shows a web page in the default browser.
+	OpenLink(url string) error
+}
+
 type Server struct {
-	app     *app.App
-	token   string
-	web     fs.FS
-	handler http.Handler
-	windows atomic.Int32
-	seen    atomic.Int64
+	app      *app.App
+	token    string
+	web      fs.FS
+	desktop  Desktop
+	handler  http.Handler
+	lifetime *lifetime
 }
 
 // New serves the built web UI from web. Every request must carry token.
-func New(a *app.App, token string, web fs.FS) *Server {
-	s := &Server{app: a, token: token, web: web}
-	s.seen.Store(time.Now().UnixNano())
+func New(a *app.App, token string, web fs.FS, desktop Desktop) *Server {
+	s := &Server{app: a, token: token, web: web, desktop: desktop, lifetime: newLifetime()}
 	mux := http.NewServeMux()
 	s.routes(mux)
 	mux.Handle("GET /", s.static())
@@ -46,13 +52,8 @@ func New(a *app.App, token string, web fs.FS) *Server {
 	return s
 }
 
-// IdleFor tells how long no window has been open.
-func (s *Server) IdleFor() time.Duration {
-	if s.windows.Load() > 0 {
-		return 0
-	}
-	return time.Since(time.Unix(0, s.seen.Load()))
-}
+// Unused is closed when the last window has closed.
+func (s *Server) Unused() <-chan struct{} { return s.lifetime.over }
 
 func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) { s.handler.ServeHTTP(w, r) }
 
@@ -115,7 +116,12 @@ func (s *Server) guard(next http.Handler) http.Handler {
 			http.Error(w, "missing "+core.ClientHeader+" header", http.StatusForbidden)
 			return
 		}
-		s.seen.Store(time.Now().UnixNano())
+		if r.Header.Get("Authorization") == "" {
+			s.lifetime.extend(reloadTime)
+		} else {
+			// Only windows use the cookie. Everybody else may be about to open a window.
+			s.lifetime.extend(openTime)
+		}
 		next.ServeHTTP(w, r)
 	})
 }
@@ -186,11 +192,8 @@ func (s *Server) events(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "streaming is not supported", http.StatusInternalServerError)
 		return
 	}
-	s.windows.Add(1)
-	defer func() {
-		s.seen.Store(time.Now().UnixNano())
-		s.windows.Add(-1)
-	}()
+	s.lifetime.windowOpened()
+	defer s.lifetime.windowClosed()
 	events, cancel := s.app.Events.Subscribe()
 	defer cancel()
 	w.Header().Set("Content-Type", "text/event-stream")

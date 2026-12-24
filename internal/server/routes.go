@@ -2,7 +2,9 @@ package server
 
 import (
 	"context"
+	"fmt"
 	"net/http"
+	"net/url"
 	"strconv"
 
 	"github.com/thiagoelg/signoff/internal/app"
@@ -55,6 +57,24 @@ func (s *Server) routes(mux *http.ServeMux) {
 	a := s.app
 	mux.HandleFunc("GET /api/boot", handle(func(http.ResponseWriter, *http.Request) (any, error) { return a.Boot(), nil }))
 	mux.HandleFunc("GET /api/events", s.events)
+	mux.HandleFunc("POST /api/open", handle(func(w http.ResponseWriter, r *http.Request) (any, error) {
+		var link struct{ URL string }
+		if err := readBody(w, r, &link); err != nil {
+			return nil, err
+		}
+		u, err := url.Parse(link.URL)
+		if err != nil || u.Host == "" || u.Scheme != "https" && u.Scheme != "http" {
+			return nil, fmt.Errorf("%w: %q is not a web address", app.ErrInvalid, link.URL)
+		}
+		return nil, s.desktop.OpenLink(u.String())
+	}))
+	mux.HandleFunc("POST /api/window", handle(func(w http.ResponseWriter, r *http.Request) (any, error) {
+		var window core.WindowRequest
+		if err := readBody(w, r, &window); err != nil {
+			return nil, err
+		}
+		return nil, s.desktop.OpenWindow(window.Route, window.Tab)
+	}))
 	mux.HandleFunc("PUT /api/settings", handle(func(w http.ResponseWriter, r *http.Request) (any, error) {
 		var settings core.Settings
 		if err := readBody(w, r, &settings); err != nil {
