@@ -40,17 +40,21 @@ type Server struct {
 	desktop  Desktop
 	handler  http.Handler
 	lifetime *lifetime
+	codes    codes
 }
 
 // New serves the built web UI from web. Every request must carry token.
 func New(a *app.App, token string, web fs.FS, desktop Desktop) *Server {
-	s := &Server{app: a, token: token, web: web, desktop: desktop, lifetime: newLifetime()}
+	s := &Server{app: a, token: token, web: web, desktop: desktop, lifetime: newLifetime(), codes: codes{expiry: map[string]time.Time{}}}
 	mux := http.NewServeMux()
 	s.routes(mux)
 	mux.Handle("GET /", s.static())
 	s.handler = s.guard(limitAgents(mux))
 	return s
 }
+
+// SignInCode returns a code that lets one browser sign in with "/?code=".
+func (s *Server) SignInCode() string { return s.codes.create() }
 
 // Unused is closed when the last window has closed.
 func (s *Server) Unused() <-chan struct{} { return s.lifetime.over }
@@ -89,12 +93,16 @@ func (s *Server) guard(next http.Handler) http.Handler {
 		h.Set("X-Content-Type-Options", "nosniff")
 		h.Set("Referrer-Policy", "no-referrer")
 		h.Set("Cross-Origin-Resource-Policy", "same-origin")
-		if t := r.URL.Query().Get("token"); t != "" && r.Method == http.MethodGet && r.URL.Path == "/" {
-			if !s.valid(t) {
-				http.Error(w, "this link has expired; start Signoff again", http.StatusForbidden)
+		token := strings.TrimPrefix(r.Header.Get("Authorization"), "Bearer ")
+		if c, err := r.Cookie(cookieName(r)); err == nil && token == "" {
+			token = c.Value
+		}
+		if code := r.URL.Query().Get("code"); code != "" && r.Method == http.MethodGet && r.URL.Path == "/" {
+			if !s.codes.redeem(code) && !s.valid(token) {
+				http.Error(w, "this link has expired; open Signoff again", http.StatusForbidden)
 				return
 			}
-			http.SetCookie(w, &http.Cookie{Name: cookieName(r), Value: t, Path: "/", HttpOnly: true, SameSite: http.SameSiteStrictMode, MaxAge: cookieLifetime})
+			http.SetCookie(w, &http.Cookie{Name: cookieName(r), Value: s.token, Path: "/", HttpOnly: true, SameSite: http.SameSiteStrictMode, MaxAge: cookieLifetime})
 			target := "/"
 			if open := r.URL.Query().Get("open"); open != "" {
 				target += "#/" + strings.TrimLeft(open, "/#")
@@ -102,12 +110,8 @@ func (s *Server) guard(next http.Handler) http.Handler {
 			http.Redirect(w, r, target, http.StatusSeeOther)
 			return
 		}
-		token := strings.TrimPrefix(r.Header.Get("Authorization"), "Bearer ")
-		if c, err := r.Cookie(cookieName(r)); err == nil && token == "" {
-			token = c.Value
-		}
 		if !s.valid(token) {
-			http.Error(w, "start Signoff from the terminal to open this page", http.StatusForbidden)
+			http.Error(w, "open this page from Signoff", http.StatusForbidden)
 			return
 		}
 		// Browsers cannot send a custom header across origins without a preflight,

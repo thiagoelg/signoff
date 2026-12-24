@@ -178,8 +178,9 @@ func run(o options) error {
 		return err
 	}
 	instance := launch.Instance{URL: "http://" + listener.Addr().String(), Token: rand.Text()}
-	windows := &desktop{instance: instance, profile: profile}
+	windows := &desktop{url: instance.URL, profile: profile}
 	handler := server.New(built.app, instance.Token, web.Files(), windows)
+	windows.signInCode = handler.SignInCode
 	if err := launch.Announce(announcement, instance); err != nil {
 		return err
 	}
@@ -191,12 +192,12 @@ func run(o options) error {
 	go func() { failed <- srv.Serve(listener) }()
 	switch {
 	case o.noOpen:
-		fmt.Println(linkTo(instance, o.target))
+		fmt.Println(linkTo(instance.URL, handler.SignInCode(), o.target))
 	case !o.hidden:
 		fmt.Println("Signoff is running at", instance.URL)
 		if err := windows.OpenWindow(o.target, o.browser); err != nil {
 			fmt.Fprintln(os.Stderr, "cannot open a browser:", err)
-			fmt.Println(linkTo(instance, o.target))
+			fmt.Println(linkTo(instance.URL, handler.SignInCode(), o.target))
 		}
 	}
 	serve := func(unused <-chan struct{}) error {

@@ -297,6 +297,12 @@ export interface WindowRequest {
   route: string;
   tab: boolean;
 }
+/**
+ * SignIn holds a code that lets one browser use the server.
+ */
+export interface SignIn {
+  code: string;
+}
 
 //////////
 // source: pull_request.go

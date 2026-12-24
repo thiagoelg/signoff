@@ -68,6 +68,9 @@ func (s *Server) routes(mux *http.ServeMux) {
 		}
 		return nil, s.desktop.OpenLink(u.String())
 	}))
+	mux.HandleFunc("POST /api/code", handle(func(http.ResponseWriter, *http.Request) (any, error) {
+		return core.SignIn{Code: s.SignInCode()}, nil
+	}))
 	mux.HandleFunc("POST /api/window", handle(func(w http.ResponseWriter, r *http.Request) (any, error) {
 		var window core.WindowRequest
 		if err := readBody(w, r, &window); err != nil {

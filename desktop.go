@@ -28,8 +28,8 @@ const (
 	askTimeout  = 10 * time.Second
 )
 
-func linkTo(i launch.Instance, route string) string {
-	link := i.URL + "/?token=" + i.Token
+func linkTo(server, code, route string) string {
+	link := server + "/?code=" + code
 	if route != "" {
 		link += "&open=" + url.QueryEscape(route)
 	}
@@ -38,8 +38,9 @@ func linkTo(i launch.Instance, route string) string {
 
 // desktop opens the windows of the running server and closes them with it.
 type desktop struct {
-	instance launch.Instance
-	profile  string
+	url        string
+	profile    string
+	signInCode func() string
 
 	mu      sync.Mutex
 	windows []*launch.Window
@@ -48,7 +49,7 @@ type desktop struct {
 func (d *desktop) OpenLink(url string) error { return launch.OpenLink(url) }
 
 func (d *desktop) OpenWindow(route string, tab bool) error {
-	link := linkTo(d.instance, route)
+	link := linkTo(d.url, d.signInCode(), route)
 	if !tab {
 		window, err := launch.OpenWindow(link, d.profile)
 		if err != nil {
@@ -80,7 +81,11 @@ func (o options) join(running launch.Instance) error {
 	case o.hidden:
 		return nil
 	case o.noOpen:
-		fmt.Println(linkTo(running, o.target))
+		var signIn core.SignIn
+		if err := ask(running, "/api/code", nil, &signIn); err != nil {
+			return err
+		}
+		fmt.Println(linkTo(running.URL, signIn.Code, o.target))
 		return nil
 	}
 	return askForWindow(running, core.WindowRequest{Route: o.target, Tab: o.browser})
@@ -88,13 +93,17 @@ func (o options) join(running launch.Instance) error {
 
 // askForWindow lets the server open the window, because the server also has to close it.
 func askForWindow(i launch.Instance, window core.WindowRequest) error {
-	body, err := json.Marshal(window)
+	return ask(i, "/api/window", window, nil)
+}
+
+func ask(i launch.Instance, path string, body, answer any) error {
+	data, err := json.Marshal(body)
 	if err != nil {
 		return err
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), askTimeout)
 	defer cancel()
-	req, err := http.NewRequestWithContext(ctx, http.MethodPost, i.URL+"/api/window", bytes.NewReader(body))
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, i.URL+path, bytes.NewReader(data))
 	if err != nil {
 		return err
 	}
@@ -108,7 +117,10 @@ func askForWindow(i launch.Instance, window core.WindowRequest) error {
 	if res.StatusCode >= http.StatusBadRequest {
 		return fmt.Errorf("the running Signoff could not open a window (%s); quit it and start again", res.Status)
 	}
-	return nil
+	if answer == nil {
+		return nil
+	}
+	return json.NewDecoder(res.Body).Decode(answer)
 }
 
 // waitForTray reports whether the desktop has a tray. A start without a window

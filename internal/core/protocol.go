@@ -14,3 +14,8 @@ type WindowRequest struct {
 	Route string `json:"route"`
 	Tab   bool   `json:"tab"`
 }
+
+// SignIn holds a code that lets one browser use the server.
+type SignIn struct {
+	Code string `json:"code"`
+}

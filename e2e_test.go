@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"net/http/cookiejar"
 	"net/http/httptest"
 	"net/url"
 	"os"
@@ -304,6 +305,36 @@ func TestOpenLink(t *testing.T) {
 	}
 	if !slices.Equal(c.opened, []string{page}) {
 		t.Errorf("opened %q", c.opened)
+	}
+}
+
+func TestSignIn(t *testing.T) {
+	c := startStack(t, false)
+	var signIn core.SignIn
+	c.must("POST", "/api/code", nil, &signIn)
+	jar, _ := cookiejar.New(nil)
+	browser, other := &http.Client{Jar: jar}, &http.Client{}
+	for _, tc := range []struct {
+		name   string
+		client *http.Client
+		query  string
+		want   int
+	}{
+		{"first use of the code", browser, "?code=" + signIn.Code, 200},
+		{"the page after signing in", browser, "", 200},
+		{"the same browser opens the link again", browser, "?code=" + signIn.Code, 200},
+		{"another browser uses the same code", other, "?code=" + signIn.Code, 403},
+		{"the token is no code", other, "?code=" + token, 403},
+		{"the token in the address", other, "?token=" + token, 403},
+	} {
+		res, err := tc.client.Get(c.url + "/" + tc.query)
+		if err != nil {
+			t.Fatal(err)
+		}
+		res.Body.Close()
+		if res.StatusCode != tc.want {
+			t.Errorf("%s: status %d, want %d", tc.name, res.StatusCode, tc.want)
+		}
 	}
 }
 
