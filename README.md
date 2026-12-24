@@ -185,3 +185,7 @@ Two checks enforce the boundaries. `internal/arch/arch_test.go` lists which Go p
 ### Security
 
 The server listens only on the loopback interface and needs a random token that changes on every start. It checks the `Host` header against DNS rebinding, and a strict content security policy keeps scripts in pull requests from running.
+
+## License
+
+Signoff is available under the [MIT License](LICENSE).
