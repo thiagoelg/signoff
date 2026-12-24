@@ -1,0 +1,2 @@
+# The demo files are embedded and committed to demo repositories, so their bytes must be the same on every system.
+internal/demo/testdata/** text eol=lf
