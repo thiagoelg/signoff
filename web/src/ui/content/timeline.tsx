@@ -6,10 +6,19 @@ export function Timeline(props: { label: string; children: JSX.Element }) {
   return <section aria-label={props.label}>{props.children}</section>;
 }
 
-/** One event. `mark` sits on the line: a picture of a person, or a dot. */
-export function TimelineItem(props: { mark: JSX.Element; dense?: boolean; children: JSX.Element }) {
+interface ItemProps {
+  /** Sits on the line: a picture of a person, or a dot. */
+  mark: JSX.Element;
+  /** One of many small events, such as a commit. */
+  dense?: boolean;
+  /** The event starts with the bar of a card, so the mark moves down to its middle. */
+  card?: boolean;
+  children: JSX.Element;
+}
+
+export function TimelineItem(props: ItemProps) {
   return (
-    <div class={[s.item, { [s.dense]: props.dense }]}>
+    <div class={[s.item, { [s.dense]: props.dense, [s.card]: props.card }]}>
       <span class={s.mark}>{props.mark}</span>
       <div class={s.content}>{props.children}</div>
     </div>

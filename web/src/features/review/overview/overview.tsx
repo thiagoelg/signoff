@@ -3,6 +3,7 @@ import type { Check, PullRequest, Reviewer, Thread } from "~/api";
 import {
   Age,
   Avatar,
+  Card,
   CodeName,
   copyText,
   Fact,
@@ -39,13 +40,15 @@ export function Overview(props: Props) {
             <div class={s.story}>
               <header class={s.about}>
                 <Heading pull={pr()} />
-                <Show when={pr().bodyHtml} fallback={<p class="soft">No description.</p>}>
-                  <Markdown
-                    html={pr().bodyHtml}
-                    onLink={openLink}
-                    findFile={fileLinks(props.store, props.nav)}
-                  />
-                </Show>
+                <Card>
+                  <Show when={pr().bodyHtml} fallback={<p class="soft">No description.</p>}>
+                    <Markdown
+                      html={pr().bodyHtml}
+                      onLink={openLink}
+                      findFile={fileLinks(props.store, props.nav)}
+                    />
+                  </Show>
+                </Card>
               </header>
               <div class={s.timeline}>
                 <TimelineView {...props} />
@@ -116,9 +119,10 @@ function Reviewers(props: { pull: PullRequest }) {
     return given === 0 ? "No approvals yet" : `${given} approval${given === 1 ? "" : "s"}`;
   };
   return (
-    <section class={s.section}>
-      <h2>{title()}</h2>
-      <For each={sorted()}>{(r) => <ReviewerRow reviewer={r} head={props.pull.headSha} />}</For>
+    <section>
+      <Card head={<h2>{title()}</h2>}>
+        <For each={sorted()}>{(r) => <ReviewerRow reviewer={r} head={props.pull.headSha} />}</For>
+      </Card>
     </section>
   );
 }
@@ -183,11 +187,12 @@ function Checks(props: { pull: PullRequest }) {
     </Show>
   );
   return (
-    <section class={s.section}>
-      <h2>{describeChecks(groups())}</h2>
-      <For each={[...groups().failed, ...groups().running]}>{row}</For>
-      {fold("passed", "ok")}
-      {fold("skipped", "none")}
+    <section>
+      <Card head={<h2>{describeChecks(groups())}</h2>}>
+        <For each={[...groups().failed, ...groups().running]}>{row}</For>
+        {fold("passed", "ok")}
+        {fold("skipped", "none")}
+      </Card>
     </section>
   );
 }

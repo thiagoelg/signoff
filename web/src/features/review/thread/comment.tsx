@@ -6,6 +6,7 @@ import {
   Age,
   Avatar,
   Button,
+  Card,
   Composer,
   copyText,
   IconButton,
@@ -34,6 +35,8 @@ export function openLink(url: string): boolean {
   return ref !== null;
 }
 
+export const hasText = (c: Pick<Comment, "body">): boolean => c.body.trim() !== "";
+
 export const isEditable = (c: Comment): boolean => c.mine && !c.pending && c.restId !== 0;
 
 interface Props {
@@ -42,8 +45,8 @@ interface Props {
   comment: Comment;
   /** Starts the text on the line of the name. Without it, the text goes below. */
   inline?: boolean;
-  /** The surrounding element shows who wrote it. */
-  bare?: boolean;
+  /** Puts the text into a card. The surrounding element shows the picture of the author. */
+  card?: boolean;
   /** Follows the name, such as a verdict. */
   note?: JSX.Element;
   /** Goes to the end of the first line. */
@@ -103,54 +106,71 @@ export function CommentView(props: Props) {
       </Show>
     </>
   );
+  const first = () => (
+    <div class={s.first}>
+      <div class={s.lead}>
+        <span class={s.name}>{name()}</span>
+        <Show when={props.inline && !props.editing}> {text()}</Show>
+      </div>
+      <Show when={props.comment.url && !props.editing}>
+        <span class={s.more}>
+          <IconButton icon="more" size="small" label="More actions" onClick={openActions} />
+        </span>
+      </Show>
+      <Age at={props.comment.createdAt} />
+      {props.end}
+    </div>
+  );
+  const rest = () => (
+    <>
+      <Show when={!props.inline && !props.editing && hasText(props.comment)}>{text()}</Show>
+      <Show when={props.editing}>
+        <Composer
+          initial={restored() ?? props.comment.body}
+          saved={props.comment.body}
+          placeholder="Edit the comment"
+          autofocus
+          people={props.store.people()}
+          preview={previewOf(props.store)}
+          onCancel={() => props.onEdit(false)}
+          onRestore={(body) => {
+            props.onEdit(true);
+            setRestored(body);
+          }}
+          primary={{ label: "Update", run: change }}
+        />
+      </Show>
+      <Show when={deleting()}>
+        <OnBack run={() => setDeleting(false)} />
+        <div class={s.confirm}>
+          <span>Delete this comment from GitHub? This cannot be undone.</span>
+          <span class="spacer" />
+          <Button keys="Escape" onClick={() => setDeleting(false)}>
+            Keep
+          </Button>
+          <Button variant="danger" onClick={() => change(null)}>
+            Delete
+          </Button>
+        </div>
+      </Show>
+    </>
+  );
   return (
     <article class={s.comment}>
-      <Show when={!props.bare}>
+      <Show when={!props.card}>
         <Avatar actor={props.comment.author} size={16} />
       </Show>
       <div class={s.main}>
-        <div class={s.first}>
-          <div class={s.lead}>
-            <span class={s.name}>{name()}</span>
-            <Show when={props.inline && !props.editing}> {text()}</Show>
-          </div>
-          <Show when={props.comment.url && !props.editing}>
-            <span class={s.more}>
-              <IconButton icon="more" size="small" label="More actions" onClick={openActions} />
-            </span>
-          </Show>
-          <Age at={props.comment.createdAt} />
-          {props.end}
-        </div>
-        <Show when={!props.inline && !props.editing && props.comment.body.trim()}>{text()}</Show>
-        <Show when={props.editing}>
-          <Composer
-            initial={restored() ?? props.comment.body}
-            saved={props.comment.body}
-            placeholder="Edit the comment"
-            autofocus
-            people={props.store.people()}
-            preview={previewOf(props.store)}
-            onCancel={() => props.onEdit(false)}
-            onRestore={(body) => {
-              props.onEdit(true);
-              setRestored(body);
-            }}
-            primary={{ label: "Update", run: change }}
-          />
-        </Show>
-        <Show when={deleting()}>
-          <OnBack run={() => setDeleting(false)} />
-          <div class={s.confirm}>
-            <span>Delete this comment from GitHub? This cannot be undone.</span>
-            <span class="spacer" />
-            <Button keys="Escape" onClick={() => setDeleting(false)}>
-              Keep
-            </Button>
-            <Button variant="danger" onClick={() => change(null)}>
-              Delete
-            </Button>
-          </div>
+        <Show
+          when={props.card && hasText(props.comment)}
+          fallback={
+            <>
+              {first()}
+              {rest()}
+            </>
+          }
+        >
+          <Card head={first()}>{rest()}</Card>
         </Show>
       </div>
     </article>

@@ -18,6 +18,7 @@ export { Icon } from "./icon/icon";
 export { Logo } from "./icon/logo";
 export { CheckIcon, type Status, StatusIcon } from "./icon/status-icon";
 export { Banner, BusyLine, ProgressLine, StatusBar } from "./layout/bars";
+export { Card } from "./layout/card";
 export { Empty } from "./layout/empty";
 export { Panel, PanelHead } from "./layout/panel";
 export { PanelResizer, Resizer } from "./layout/resizer";

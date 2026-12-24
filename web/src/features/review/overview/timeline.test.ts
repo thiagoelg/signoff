@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 import type { Comment, Commit, Conversation, Review, Thread } from "~/api";
-import { timelineOf } from "./timeline";
+import { hasSummary, timelineOf } from "./timeline";
 
 const at = (hour: number) => new Date(Date.UTC(2026, 0, 1, hour)).toISOString();
 const commit = (sha: string, hour: number) => ({ sha, date: at(hour) }) as Commit;
@@ -42,6 +42,14 @@ test("leaves out reviews that only hold a reply, and pending ones without thread
     reviews: [review("reply", 1, "COMMENTED"), review("pending", 2, "PENDING", "draft")],
   });
   expect(ids([], conversation)).toEqual([]);
+});
+
+test("finds the reviews that say more than their threads", () => {
+  const says = (state: string, body = "") => hasSummary(review("r", 1, state, body));
+  expect(says("APPROVED")).toBe(true);
+  expect(says("COMMENTED", "text")).toBe(true);
+  expect(says("COMMENTED")).toBe(false);
+  expect(says("PENDING")).toBe(false);
 });
 
 test("folds a long run of commits and shows the last ones", () => {

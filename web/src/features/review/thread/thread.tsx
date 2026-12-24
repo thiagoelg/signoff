@@ -2,7 +2,7 @@ import { createDeferred, createEffect, createMemo, createSignal, For, onSettled,
 import type { Thread } from "~/api";
 import { excerptHtml, hunkExcerptHtml } from "~/diff";
 import { currentSettings } from "~/state";
-import { Button, Composer, IconButton, Link, StatusText } from "~/ui";
+import { Age, Button, Composer, IconButton, Link, StatusText } from "~/ui";
 import type { Navigator } from "../navigator";
 import type { ReviewStore } from "../store";
 import { CommentView, isEditable, previewOf } from "./comment";
@@ -219,6 +219,7 @@ function Excerpt(props: { store: ReviewStore; thread: Thread }) {
 /** A thread away from its code, which it therefore brings along. */
 export function ThreadCard(props: Props & { onSelect: () => void; onShow: () => void }) {
   const state = createThread(props);
+  const first = () => props.thread.comments[0];
   const place = () => {
     const { path, line, fileLevel, outdated } = props.thread;
     return fileLevel || outdated || !line ? fileName(path) : `${fileName(path)}:${line}`;
@@ -240,6 +241,9 @@ export function ThreadCard(props: Props & { onSelect: () => void; onShow: () => 
         <Link code hint={`Show ${props.thread.path} in the changes`} onClick={props.onShow}>
           {place()}
         </Link>
+        <Show when={!state.open()}>
+          <strong class="clip">{first()?.author.login}</strong>
+        </Show>
         <Show when={props.thread.outdated}>
           <span class="small soft">on an older version</span>
         </Show>
@@ -247,7 +251,7 @@ export function ThreadCard(props: Props & { onSelect: () => void; onShow: () => 
         <Show when={props.thread.resolved}>
           <StatusText status="ok">Resolved{replies(props.thread)}</StatusText>
         </Show>
-        <Show when={state.open()}>
+        <Show when={state.open()} fallback={<Show when={first()}>{(c) => <Age at={c().createdAt} />}</Show>}>
           <ResolveButton {...props} />
         </Show>
       </header>

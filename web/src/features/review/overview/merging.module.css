@@ -1,5 +1,4 @@
 .box {
-  margin: 14px 14px 16px;
   padding: 11px 16px 10px;
   border-radius: var(--radius-panel);
   background: var(--raised);

@@ -19,7 +19,6 @@
 }
 
 .head.closed {
-  height: 32px;
   padding-right: 9px;
   border-bottom: 0;
   background: var(--hover);

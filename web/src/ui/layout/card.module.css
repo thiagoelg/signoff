@@ -1,0 +1,20 @@
+.card {
+  border: 1px solid var(--edge);
+  border-radius: var(--radius-panel);
+  background: var(--bg);
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: var(--height-bar);
+  padding: 0 16px;
+  border-radius: 5px 5px 0 0;
+  border-bottom: 1px solid var(--edge);
+  background: var(--head);
+}
+
+.body {
+  padding: 12px 16px 14px;
+}

@@ -19,6 +19,9 @@
 .threads {
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  margin-top: 6px;
+  gap: 12px;
+}
+
+.threads:not(:first-child) {
+  margin-top: 12px;
 }

@@ -39,9 +39,13 @@ const KEPT = 2;
 
 const NO_CONVERSATION: Conversation = { threads: [], comments: [], reviews: [] };
 
+/** Whether a review has a text or a verdict, and not only threads. */
+export const hasSummary = (r: Pick<Review, "state" | "body">): boolean =>
+  r.body.trim() !== "" || (r.state !== "COMMENTED" && r.state !== "PENDING");
+
 /** A reply to a thread also creates a review on GitHub, which has nothing of its own to show. */
 const saysSomething = (r: Review, threads: Thread[]): boolean =>
-  threads.length > 0 || (r.state !== "PENDING" && (r.body.trim() !== "" || r.state !== "COMMENTED"));
+  threads.length > 0 || (r.state !== "PENDING" && hasSummary(r));
 
 function foldRuns(events: TimelineEvent[]): TimelineEvent[] {
   const out: TimelineEvent[] = [];

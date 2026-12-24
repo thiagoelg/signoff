@@ -4,10 +4,10 @@ import type { Comment, Commit, Thread } from "~/api";
 import { Age, Avatar, Button, CommitDot, Composer, StatusText, Timeline, TimelineItem } from "~/ui";
 import type { Navigator } from "../navigator";
 import type { ReviewStore } from "../store";
-import { CommentView, previewOf } from "../thread/comment";
+import { CommentView, hasText, previewOf } from "../thread/comment";
 import { ThreadCard } from "../thread/thread";
 import type { OverviewState } from "./state";
-import type { CommitsEvent, TimelineEvent } from "./timeline";
+import { type CommitsEvent, hasSummary, type TimelineEvent } from "./timeline";
 import s from "./timeline-view.module.css";
 
 interface Props {
@@ -28,7 +28,7 @@ export function TimelineView(props: Props) {
       <For each={props.state.events()} keyed={(x) => x.id}>
         {(event) => <Event {...props} event={event()} />}
       </For>
-      <TimelineItem mark={<Avatar actor={avatar()} size={20} />}>
+      <TimelineItem card mark={<Avatar actor={avatar()} size={20} />}>
         <div ref={props.state.setCommentBox}>
           <Show when={newComment()} keyed>
             <Composer
@@ -62,32 +62,32 @@ function Event(props: Props & { event: TimelineEvent }) {
       <Match when={as("commits")}>{(e) => <CommitRun {...props} event={e()} />}</Match>
       <Match when={as("comment")}>
         {(e) => (
-          <TimelineItem mark={<Avatar actor={e().comment.author} size={20} />}>
+          <TimelineItem card mark={<Avatar actor={e().comment.author} size={20} />}>
             <Remark {...props} comment={e().comment} />
           </TimelineItem>
         )}
       </Match>
       <Match when={as("review")}>
         {(e) => (
-          <TimelineItem mark={<Avatar actor={e().review.author} size={20} />}>
-            {/* GitHub edits and deletes reviews in another way than comments. */}
-            <Remark
-              {...props}
-              comment={{ ...e().review, restId: 0 }}
-              note={<Verdict state={e().review.state} />}
-            />
+          <TimelineItem
+            card={hasText(e().review) || !hasSummary(e().review)}
+            mark={<Avatar actor={e().review.author} size={20} />}
+          >
+            <Show when={hasSummary(e().review)}>
+              {/* GitHub edits and deletes reviews in another way than comments. */}
+              <Remark
+                {...props}
+                comment={{ ...e().review, restId: 0 }}
+                note={<Verdict state={e().review.state} />}
+              />
+            </Show>
             <Threads {...props} threads={e().threads} />
           </TimelineItem>
         )}
       </Match>
       <Match when={as("thread")}>
         {(e) => (
-          <TimelineItem mark={<Avatar actor={e().author} size={20} />}>
-            <div class={s.line}>
-              <strong>{e().author.login}</strong>
-              <span class="spacer" />
-              <Age at={e().at} />
-            </div>
+          <TimelineItem card mark={<Avatar actor={e().author} size={20} />}>
             <Threads {...props} threads={e().threads} />
           </TimelineItem>
         )}
@@ -119,7 +119,7 @@ function Remark(props: Props & { comment: Comment; note?: JSX.Element }) {
       store={props.store}
       nav={props.nav}
       comment={props.comment}
-      bare
+      card
       note={props.note}
       editing={editing()}
       onEdit={setEditing}
