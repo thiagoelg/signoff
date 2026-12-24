@@ -25,7 +25,7 @@ curl -fL -o signoff https://github.com/thiagoelg/signoff/releases/latest/downloa
 chmod +x signoff
 ```
 
-The programs are not signed. macOS blocks one that you downloaded with a browser, until you run `xattr -d com.apple.quarantine <file>`. Windows may warn you on the first start: choose "More info", then "Run anyway". `SHA256SUMS` in the release has the checksums.
+The programs are not signed. macOS blocks one that you downloaded with a browser, until you run `xattr -d com.apple.quarantine <file>`. Windows may warn you on the first start: choose "More info", then "Run anyway". `SHA256SUMS` in the release has the checksums. The macOS files can appear a little later than the others.
 
 Then start it. On Windows, the program is called `signoff-windows-amd64.exe` unless you rename it.
 
@@ -155,7 +155,7 @@ make release                    # binaries for all platforms in release/. Only a
 cd web && pnpm test --watch
 ```
 
-To publish a release, push a version tag, such as `git tag v0.1.0 && git push origin v0.1.0`. GitHub Actions then builds the binaries and publishes them as a GitHub release. A tag with a hyphen, such as `v0.1.0-rc.1`, becomes a pre-release.
+To publish a release, push a version tag, such as `git tag v0.1.0 && git push origin v0.1.0`. GitHub Actions then builds the binaries and publishes them as a GitHub release. The macOS files follow when GitHub has a free Mac. If it finds none in 15 minutes, re-run the failed jobs of the workflow. A tag with a hyphen, such as `v0.1.0-rc.1`, becomes a pre-release.
 
 ### Modules
 
