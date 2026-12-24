@@ -7,12 +7,39 @@ on:
   pull_request:
     paths: [Makefile, .github/workflows/release.yml]
 
+env:
+  VERSION: ${{ github.ref_type == 'tag' && github.ref_name || 'dev' }}
+
 permissions:
   contents: read
 
 jobs:
   build:
-    # The menu bar icon needs cgo, which can only target macOS from macOS.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+        with:
+          package_json_file: web/package.json
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+          cache: pnpm
+          cache-dependency-path: web/pnpm-lock.yaml
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+      - run: make -j3 release/linux/amd64 release/linux/arm64 release/windows/amd64 release/windows/arm64
+      - run: release/signoff-linux-amd64 --version
+      - uses: actions/upload-artifact@v7
+        with:
+          name: linux-windows
+          path: release
+          if-no-files-found: error
+
+  # The menu bar icon needs cgo, which can only target macOS from macOS. GitHub
+  # sometimes has no free Mac, so the other downloads don't wait for this job.
+  build-macos:
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@v7
@@ -27,22 +54,16 @@ jobs:
       - uses: actions/setup-go@v7
         with:
           go-version-file: go.mod
-      - name: Build all platforms
-        env:
-          VERSION: ${{ github.ref_type == 'tag' && github.ref_name || 'dev' }}
-        run: make -j3 release
-      - name: The macOS binaries have the menu bar icon and start
+      - run: make -j2 release/darwin/amd64 release/darwin/arm64
+      - name: The binaries have the menu bar icon and start
         run: |
           for binary in release/signoff-darwin-*; do
             go version -m "$binary" | grep CGO_ENABLED=1
           done
           release/signoff-darwin-arm64 --version
-      - name: Checksums
-        working-directory: release
-        run: shasum -a 256 signoff-* > SHA256SUMS && cat SHA256SUMS
       - uses: actions/upload-artifact@v7
         with:
-          name: release
+          name: macos
           path: release
           if-no-files-found: error
 
@@ -52,18 +73,43 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      TAG: ${{ github.ref_name }}
     steps:
       - uses: actions/download-artifact@v8
         with:
-          name: release
+          name: linux-windows
           path: release
       - name: Publish the GitHub release
-        env:
-          GH_TOKEN: ${{ github.token }}
-          GH_REPO: ${{ github.repository }}
-          TAG: ${{ github.ref_name }}
+        working-directory: release
         run: |
+          sha256sum signoff-* > SHA256SUMS
           flags=(--verify-tag --generate-notes --title "Signoff $TAG")
           # A tag such as v1.0.0-rc.1 must not become the latest release.
           if [[ $TAG == *-* ]]; then flags+=(--prerelease); fi
-          gh release create "$TAG" "${flags[@]}" release/*
+          gh release create "$TAG" "${flags[@]}" *
+
+  publish-macos:
+    if: github.ref_type == 'tag'
+    needs: [build-macos, publish]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      TAG: ${{ github.ref_name }}
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: macos
+          path: release
+      - name: Add the macOS binaries to the GitHub release
+        working-directory: release
+        run: |
+          gh release download "$TAG" --pattern SHA256SUMS --output published
+          grep -v signoff-darwin- published > SHA256SUMS
+          sha256sum signoff-darwin-* >> SHA256SUMS
+          gh release upload "$TAG" --clobber signoff-darwin-* SHA256SUMS
