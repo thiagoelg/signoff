@@ -9,10 +9,13 @@ import (
 	"fmt"
 	"slices"
 	"sync"
+	"time"
 
 	"github.com/thiagoelg/signoff/internal/codeintel"
 	"github.com/thiagoelg/signoff/internal/core"
 )
+
+const expireEvery = 24 * time.Hour
 
 type GitHub interface {
 	Board(ctx context.Context, columns []core.Column) (*core.Board, error)
@@ -43,6 +46,9 @@ type Repo interface {
 	Ensure(ctx context.Context, shas ...string) error
 	Diff(ctx context.Context, from, to string, ignoreWhitespace bool) ([]core.DiffFile, error)
 	File(ctx context.Context, sha, path string) ([]byte, error)
+	// MarkUsed keeps the local copy from expiring. It returns false when the copy
+	// is already gone, and then the repository has to be opened again.
+	MarkUsed() bool
 }
 
 type Store interface {
@@ -64,6 +70,8 @@ type CodeIndex interface {
 	// Prepare starts to read a revision in the background and returns quickly.
 	Prepare(ws codeintel.Workspace)
 	Ready(ws codeintel.Workspace) bool
+	// Forget drops what was read from a local copy that no longer exists.
+	Forget(ref core.RepoRef)
 	Definition(ctx context.Context, ws codeintel.Workspace, q core.CodeQuery) (core.CodeAnswer, error)
 	References(ctx context.Context, ws codeintel.Workspace, q core.CodeQuery) (core.CodeAnswer, error)
 	Hover(ctx context.Context, ws codeintel.Workspace, q core.CodeQuery) (core.Hover, error)
@@ -79,7 +87,9 @@ type Host struct {
 
 type Deps struct {
 	// FindHosts lists the hosts that the user is logged in to.
-	FindHosts   func() ([]Host, error)
+	FindHosts func() ([]Host, error)
+	// ExpireRepos deletes the local copies of repositories that were not used for a while.
+	ExpireRepos func(context.Context)
 	Setup       Setup
 	Store       Store
 	Highlighter Highlighter
@@ -115,7 +125,20 @@ func New(d Deps) *App {
 		Deps: d, repos: map[string]Repo{}, tasks: t,
 		pulls: flights[*core.PullRequest]{tasks: t}, warms: flights[struct{}]{tasks: t}, pictures: flights[[]byte]{tasks: t},
 	}
+	a.tasks.start(a.expireRepos)
 	return a
+}
+
+// expireRepos runs again now and then, because Signoff can stay in the tray for weeks.
+func (a *App) expireRepos(ctx context.Context) {
+	for {
+		a.ExpireRepos(ctx)
+		select {
+		case <-ctx.Done():
+			return
+		case <-time.After(expireEvery):
+		}
+	}
 }
 
 // Close stops the work in the background and waits for it, so that nothing writes to the disk afterwards.
@@ -151,7 +174,10 @@ func (a *App) repo(ref core.RepoRef) (Repo, error) {
 	a.mu.Lock()
 	defer a.mu.Unlock()
 	if r, ok := a.repos[ref.Key()]; ok {
-		return r, nil
+		if r.MarkUsed() {
+			return r, nil
+		}
+		a.Code.Forget(ref)
 	}
 	r, err := host.OpenRepo(ref)
 	if err != nil {

@@ -1,9 +1,11 @@
 package main
 
 import (
+	"context"
 	"os"
 	"path/filepath"
 	"strings"
+	"time"
 
 	"github.com/thiagoelg/signoff/internal/app"
 	"github.com/thiagoelg/signoff/internal/codeintel"
@@ -16,6 +18,9 @@ import (
 	"github.com/thiagoelg/signoff/internal/setup"
 	"github.com/thiagoelg/signoff/internal/store"
 )
+
+// mirrorMaxAge is how long the mirror of a repository stays after its last use.
+const mirrorMaxAge = 30 * 24 * time.Hour
 
 type built struct {
 	app   *app.App
@@ -41,6 +46,7 @@ func build(o options, data, cache string) (*built, error) {
 		return nil, err
 	}
 	events := app.NewEvents()
+	mirrors := st.CacheDir("mirrors")
 	helper := setup.New(filepath.Join(data, "tools"))
 	closers = append(closers, helper.Close)
 	a := app.New(app.Deps{
@@ -51,11 +57,12 @@ func build(o options, data, cache string) (*built, error) {
 			}
 			var out []app.Host
 			for _, h := range hosts {
-				out = append(out, connect(h, st.CacheDir("mirrors"), o.readOnly))
+				out = append(out, connect(h, mirrors, o.readOnly))
 			}
 			return out, nil
 		},
-		Store: st, Highlighter: highlight.New(), Code: codeintel.New(events.RepoStatus), Setup: helper,
+		ExpireRepos: func(ctx context.Context) { gitrepo.Expire(ctx, mirrors, mirrorMaxAge) },
+		Store:       st, Highlighter: highlight.New(), Code: codeintel.New(events.RepoStatus), Setup: helper,
 		Events: events, ReadOnly: o.readOnly, Demo: o.demo, Version: version,
 	})
 	closers = append(closers, a.Close)

@@ -103,6 +103,20 @@ func (x *Index) Ready(ws Workspace) bool {
 	}
 }
 
+// Forget drops the revisions of a repository. The next question reads them again.
+func (x *Index) Forget(ref core.RepoRef) {
+	x.mu.Lock()
+	defer x.mu.Unlock()
+	prefix := Workspace{Repo: ref}.Key()
+	x.recent = slices.DeleteFunc(x.recent, func(key string) bool {
+		if !strings.HasPrefix(key, prefix) {
+			return false
+		}
+		delete(x.snapshots, key)
+		return true
+	})
+}
+
 func (x *Index) start(ws Workspace) *snapshot {
 	key := ws.Key()
 	x.mu.Lock()

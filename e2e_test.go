@@ -10,6 +10,7 @@ import (
 	"net/http/httptest"
 	"net/url"
 	"os"
+	"path/filepath"
 	"runtime"
 	"slices"
 	"strings"
@@ -32,6 +33,8 @@ type client struct {
 	hub  *demo.Hub
 	pull string
 	app  *app.App
+	// dir holds the data and the cache.
+	dir string
 	// opened lists what the server showed on the desktop.
 	opened []string
 }
@@ -60,7 +63,7 @@ func startStack(t *testing.T, readOnly bool) *client {
 		t.Fatal(err)
 	}
 	t.Cleanup(b.close)
-	c := &client{t: t, hub: hub, pull: "/api/pulls/" + demo.HostName + "/kite/kite/1"}
+	c := &client{t: t, dir: dir, hub: hub, pull: "/api/pulls/" + demo.HostName + "/kite/kite/1"}
 	srv := httptest.NewServer(server.New(b.app, token, web.Files(), c))
 	t.Cleanup(srv.Close)
 	c.url, c.app = srv.URL, b.app
@@ -536,4 +539,38 @@ func TestAvatarsOfEnterprise(t *testing.T) {
 	if res.StatusCode != http.StatusOK || res.Header.Get("Content-Type") != "image/png" {
 		t.Errorf("avatar %s: %s %s", author.Avatar, res.Status, res.Header.Get("Content-Type"))
 	}
+}
+
+func TestUnusedMirrorsExpire(t *testing.T) {
+	c := startStack(t, false)
+	draft := core.Draft{Path: "api/client.go", Line: 13, Side: core.SideRight, Body: "Keep me."}
+	c.must("PUT", c.pull+"/drafts", draft, &draft)
+	search := func() {
+		t.Helper()
+		var found core.CodeAnswer
+		c.must("GET", c.pull+"/search?q=isTemporary", nil, &found)
+		if len(found.Locations) == 0 {
+			t.Error("the search found nothing")
+		}
+	}
+	search()
+	mirror := filepath.Join(c.dir, "cache", "mirrors", demo.HostName, "kite", "kite")
+	c.app.ExpireRepos(t.Context())
+	if _, err := os.Stat(mirror); err != nil {
+		t.Fatalf("the mirror in use: %v", err)
+	}
+	old := time.Now().Add(-mirrorMaxAge - time.Hour)
+	if err := os.Chtimes(filepath.Join(mirror, "signoff-used"), old, old); err != nil {
+		t.Fatal(err)
+	}
+	c.app.ExpireRepos(t.Context())
+	if _, err := os.Stat(mirror); !os.IsNotExist(err) {
+		t.Fatalf("the unused mirror is still there: %v", err)
+	}
+	var left core.ReviewDraft
+	c.must("GET", c.pull+"/drafts", nil, &left)
+	if len(left.Drafts) != 1 || left.Drafts[0].Body != draft.Body {
+		t.Errorf("drafts: %+v", left)
+	}
+	search()
 }
