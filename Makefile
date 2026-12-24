@@ -25,10 +25,12 @@ test:
 	go test ./...
 	cd web && pnpm test
 
+# The menu bar icon of macOS needs cgo, so only a Mac builds macOS binaries with it.
 release: $(PLATFORMS:%=release/%)
 
 release/%: web
-	GOOS=$(word 1,$(subst /, ,$*)) GOARCH=$(word 2,$(subst /, ,$*)) CGO_ENABLED=0 \
+	GOOS=$(word 1,$(subst /, ,$*)) GOARCH=$(word 2,$(subst /, ,$*)) \
+		CGO_ENABLED=$(if $(and $(findstring darwin,$*),$(filter Darwin,$(shell uname -s))),1,0) \
 		go build -trimpath -ldflags "$(LDFLAGS)" \
 		-o release/signoff-$(subst /,-,$*)$(if $(findstring windows,$*),.exe) .
 
