@@ -10,14 +10,7 @@ Signoff is a fast desktop tool for reviewing GitHub pull requests. It works with
 
 ## Start
 
-You need `gh` and `git`. Log in once per host:
-
-```sh
-gh auth login
-gh auth login --hostname github.example.com
-```
-
-Then build and run it. Building needs Go 1.27, Node 26 and pnpm.
+Build and run it. Building needs Go 1.27, Node 26 and pnpm.
 
 ```sh
 make build
@@ -26,6 +19,8 @@ make build
 ./signoff demo                # try everything on a fake GitHub on your machine
 ./signoff --read-only         # look around without changing anything on GitHub
 ```
+
+The first start leads you through what is missing. Signoff can download the GitHub CLI, tells you how to install Git, and logs you in to github.com or to a GitHub Enterprise with a code that you enter in your browser. If you already use `gh` and `git`, you go straight to the board. To add another GitHub later, run `gh auth login --hostname github.example.com` and restart Signoff.
 
 The window is a Chromium-based browser in app mode, apart from your own tabs and extensions, or a tab of your default browser if there is none. Links to web pages open in your default browser. `./signoff --help` lists all flags.
 

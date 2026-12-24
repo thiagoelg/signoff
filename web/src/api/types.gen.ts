@@ -577,4 +577,63 @@ export interface Boot {
   readOnly: boolean;
   demo: boolean;
   version: string;
+  /**
+   * NeedsSetup tells whether a tool or a login is missing.
+   */
+  needsSetup: boolean;
+}
+
+//////////
+// source: setup.go
+
+/**
+ * Setup is how far the user is with everything that Signoff needs.
+ */
+export interface Setup {
+  gh: Tool;
+  git: Tool;
+  /**
+   * Download is the last attempt to download the GitHub CLI.
+   */
+  download?: Download;
+  /**
+   * Accounts are the logins of the GitHub CLI.
+   */
+  accounts: HostInfo[];
+  /**
+   * Login is the last attempt to log in, until it succeeds.
+   */
+  login?: Login;
+}
+/**
+ * Tool is a program that has to be on this computer.
+ */
+export interface Tool {
+  found: boolean;
+  /**
+   * Command installs the tool. It is empty when no package manager is known.
+   */
+  command?: string;
+  page: string;
+  /**
+   * CanDownload tells whether Signoff can get the tool by itself.
+   */
+  canDownload: boolean;
+}
+export interface Download {
+  done: number /* int64 */;
+  total: number /* int64 */;
+  problem?: string;
+}
+export interface Login {
+  host: string;
+  /**
+   * Code is what the user has to enter at Page. It is empty until GitHub has answered.
+   */
+  code?: string;
+  page?: string;
+  problem?: string;
+}
+export interface LoginRequest {
+  host: string;
 }

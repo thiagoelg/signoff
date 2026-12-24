@@ -7,6 +7,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"slices"
 	"sync"
 
 	"github.com/thiagoelg/signoff/internal/codeintel"
@@ -71,13 +72,15 @@ type CodeIndex interface {
 }
 
 type Host struct {
-	Info   core.HostInfo
-	GitHub GitHub
+	Info     core.HostInfo
+	GitHub   GitHub
+	OpenRepo func(core.RepoRef) (Repo, error)
 }
 
 type Deps struct {
-	Hosts       []Host
-	OpenRepo    func(core.RepoRef) (Repo, error)
+	// FindHosts lists the hosts that the user is logged in to.
+	FindHosts   func() ([]Host, error)
+	Setup       Setup
 	Store       Store
 	Highlighter Highlighter
 	Code        CodeIndex
@@ -89,7 +92,6 @@ type Deps struct {
 
 type App struct {
 	Deps
-	hosts    map[string]GitHub
 	tasks    *tasks
 	pulls    flights[*core.PullRequest]
 	warms    flights[struct{}]
@@ -103,17 +105,15 @@ type App struct {
 	boards sync.Mutex
 
 	mu    sync.Mutex
+	hosts []Host
 	repos map[string]Repo
 }
 
 func New(d Deps) *App {
 	t := newTasks()
 	a := &App{
-		Deps: d, hosts: map[string]GitHub{}, repos: map[string]Repo{}, tasks: t,
+		Deps: d, repos: map[string]Repo{}, tasks: t,
 		pulls: flights[*core.PullRequest]{tasks: t}, warms: flights[struct{}]{tasks: t}, pictures: flights[[]byte]{tasks: t},
-	}
-	for _, h := range d.Hosts {
-		a.hosts[h.Info.Name] = h.GitHub
 	}
 	return a
 }
@@ -124,15 +124,28 @@ func (a *App) Close() { a.tasks.close() }
 var ErrInvalid = errors.New("invalid request")
 
 func (a *App) github(host string) (GitHub, error) {
-	gh, ok := a.hosts[host]
-	if !ok {
-		return nil, fmt.Errorf("%w: gh is not logged in to %s; run: gh auth login --hostname %s", ErrInvalid, host, host)
+	h, err := a.host(host)
+	return h.GitHub, err
+}
+
+func (a *App) host(name string) (Host, error) {
+	hosts := a.connected()
+	at := slices.IndexFunc(hosts, func(h Host) bool { return h.Info.Name == name })
+	if at < 0 {
+		return Host{}, fmt.Errorf("%w: gh is not logged in to %s; run: gh auth login --hostname %s", ErrInvalid, name, name)
 	}
-	return gh, nil
+	return hosts[at], nil
+}
+
+func (a *App) connected() []Host {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	return a.hosts
 }
 
 func (a *App) repo(ref core.RepoRef) (Repo, error) {
-	if _, err := a.github(ref.Host); err != nil {
+	host, err := a.host(ref.Host)
+	if err != nil {
 		return nil, err
 	}
 	a.mu.Lock()
@@ -140,7 +153,7 @@ func (a *App) repo(ref core.RepoRef) (Repo, error) {
 	if r, ok := a.repos[ref.Key()]; ok {
 		return r, nil
 	}
-	r, err := a.OpenRepo(ref)
+	r, err := host.OpenRepo(ref)
 	if err != nil {
 		return nil, err
 	}
@@ -149,8 +162,13 @@ func (a *App) repo(ref core.RepoRef) (Repo, error) {
 }
 
 func (a *App) Boot() core.Boot {
+	if len(a.connected()) == 0 {
+		// The user may have logged in with gh in the meantime.
+		_ = a.Connect()
+	}
 	b := core.Boot{Hosts: []core.HostInfo{}, Settings: a.Store.Settings(), DefaultColumns: core.DefaultColumns(), ReadOnly: a.ReadOnly, Demo: a.Demo, Version: a.Version}
-	for _, h := range a.Hosts {
+	b.NeedsSetup = !a.Demo && !a.Setup.State().Complete()
+	for _, h := range a.connected() {
 		b.Hosts = append(b.Hosts, h.Info)
 	}
 	return b

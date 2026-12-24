@@ -10,6 +10,7 @@ import (
 	"net/http/httptest"
 	"net/url"
 	"os"
+	"runtime"
 	"slices"
 	"strings"
 	"testing"
@@ -349,6 +350,99 @@ func TestOpenWindow(t *testing.T) {
 	c.must("POST", "/api/window", ask, nil)
 	if !slices.Equal(c.opened, []string{"window pr/github.com/kite/kite/1 false"}) {
 		t.Errorf("opened %q", c.opened)
+	}
+}
+
+// fakeGH puts a program called gh in the PATH, which logs in once the file "confirm" exists.
+func fakeGH(t *testing.T) (config string) {
+	t.Helper()
+	if runtime.GOOS == "windows" {
+		t.Skip("the fake gh is a shell script")
+	}
+	config = t.TempDir()
+	t.Setenv("GH_CONFIG_DIR", config)
+	t.Setenv("GH_TOKEN", "")
+	t.Setenv("GITHUB_TOKEN", "")
+	t.Setenv(ghauth.HostsFileEnv, "")
+	script := `#!/bin/sh
+[ "$1 $2" = "auth login" ] || exit 1
+echo "! First copy your one-time code: AB12-CD34" >&2
+echo "Open this URL to continue in your web browser: https://$4/login/device" >&2
+while [ ! -e "$GH_CONFIG_DIR/confirm" ]; do sleep 0.02; done
+printf '%s:\n    user: mona\n' "$4" > "$GH_CONFIG_DIR/hosts.yml"
+`
+	bin := t.TempDir()
+	if err := os.WriteFile(bin+"/gh", []byte(script), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("PATH", bin+string(os.PathListSeparator)+os.Getenv("PATH"))
+	return config
+}
+
+func TestFirstStart(t *testing.T) {
+	config := fakeGH(t)
+	dir := t.TempDir()
+	b, err := build(options{}, dir+"/data", dir+"/cache")
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(b.close)
+	c := &client{t: t, app: b.app}
+	srv := httptest.NewServer(server.New(b.app, token, web.Files(), c))
+	t.Cleanup(srv.Close)
+	c.url = srv.URL
+	boot := func() (out core.Boot) {
+		c.must("GET", "/api/boot", nil, &out)
+		return out
+	}
+	until := func(what string, reached func(core.Setup) bool) core.Setup {
+		t.Helper()
+		for end := time.Now().Add(5 * time.Second); ; time.Sleep(10 * time.Millisecond) {
+			var now core.Setup
+			c.must("GET", "/api/setup", nil, &now)
+			if reached(now) {
+				return now
+			}
+			if time.Now().After(end) {
+				t.Fatalf("%s: %+v", what, now)
+			}
+		}
+	}
+	if b := boot(); !b.NeedsSetup || len(b.Hosts) != 0 {
+		t.Fatalf("a start without a login: %+v", b)
+	}
+	for _, bad := range []string{"", "github", "--help", "a b.com", "-x.com"} {
+		if status := c.do("POST", "/api/setup/login", core.LoginRequest{Host: bad}, nil); status != http.StatusBadRequest {
+			t.Errorf("%q: status %d", bad, status)
+		}
+	}
+	hasCode := func(s core.Setup) bool { return s.Login != nil && s.Login.Code != "" }
+	c.must("POST", "/api/setup/login", core.LoginRequest{Host: "github.com"}, nil)
+	until("a code", hasCode)
+	c.must("DELETE", "/api/setup/login", nil, nil)
+	until("a cancelled login", func(s core.Setup) bool { return s.Login == nil && len(s.Accounts) == 0 })
+
+	c.must("POST", "/api/setup/login", core.LoginRequest{Host: " https://GitHub.Example.com/login "}, nil)
+	login := until("a code", hasCode).Login
+	if login.Host != "github.example.com" || login.Code != "AB12-CD34" || login.Page != "https://github.example.com/login/device" {
+		t.Errorf("login: %+v", login)
+	}
+	if err := os.WriteFile(config+"/confirm", nil, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	until("an account", func(s core.Setup) bool { return s.Login == nil && len(s.Accounts) == 1 })
+	c.must("POST", "/api/setup/finish", nil, nil)
+	if b := boot(); b.NeedsSetup || len(b.Hosts) != 1 || b.Hosts[0] != (core.HostInfo{Name: "github.example.com", User: "mona"}) {
+		t.Errorf("after the setup: %+v", b)
+	}
+}
+
+func TestSetupIsSkipped(t *testing.T) {
+	c := startStack(t, false)
+	var boot core.Boot
+	c.must("GET", "/api/boot", nil, &boot)
+	if boot.NeedsSetup {
+		t.Error("the setup shows up although there are logins")
 	}
 }
 

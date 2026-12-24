@@ -78,6 +78,23 @@ func (s *Server) routes(mux *http.ServeMux) {
 		}
 		return nil, s.desktop.OpenWindow(window.Route, window.Tab)
 	}))
+	mux.HandleFunc("GET /api/setup", handle(func(http.ResponseWriter, *http.Request) (any, error) { return a.Setup.State(), nil }))
+	mux.HandleFunc("POST /api/setup/download", handle(func(http.ResponseWriter, *http.Request) (any, error) {
+		a.Setup.DownloadGH()
+		return nil, nil
+	}))
+	mux.HandleFunc("POST /api/setup/login", handle(func(w http.ResponseWriter, r *http.Request) (any, error) {
+		var login core.LoginRequest
+		if err := readBody(w, r, &login); err != nil {
+			return nil, err
+		}
+		return nil, a.Login(login.Host)
+	}))
+	mux.HandleFunc("DELETE /api/setup/login", handle(func(http.ResponseWriter, *http.Request) (any, error) {
+		a.Setup.CancelLogin()
+		return nil, nil
+	}))
+	mux.HandleFunc("POST /api/setup/finish", handle(func(http.ResponseWriter, *http.Request) (any, error) { return nil, a.Connect() }))
 	mux.HandleFunc("PUT /api/settings", handle(func(w http.ResponseWriter, r *http.Request) (any, error) {
 		var settings core.Settings
 		if err := readBody(w, r, &settings); err != nil {

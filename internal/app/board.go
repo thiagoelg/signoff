@@ -53,8 +53,11 @@ func (a *App) keep(board *core.Board) {
 	if old == nil || a.OnNews == nil || !a.Store.Settings().Notifications {
 		return
 	}
-	at := slices.IndexFunc(a.Hosts, func(h Host) bool { return h.Info.Name == board.Host })
-	if news := board.NewsSince(old, a.Hosts[at].Info.User); len(news.Asked)+len(news.Pushed) > 0 {
+	host, err := a.host(board.Host)
+	if err != nil {
+		return
+	}
+	if news := board.NewsSince(old, host.Info.User); len(news.Asked)+len(news.Pushed) > 0 {
 		a.tasks.start(func(context.Context) { a.OnNews(news) })
 	}
 }
@@ -68,7 +71,7 @@ func (a *App) KeepBoardsFresh(ctx context.Context) {
 			return
 		case <-wait:
 		}
-		for _, h := range a.Hosts {
+		for _, h := range a.connected() {
 			// The next round tries again, for example after the computer was offline.
 			_, _ = a.Board(ctx, h.Info.Name)
 		}
@@ -80,7 +83,7 @@ func (a *App) KeepBoardsFresh(ctx context.Context) {
 // user has deleted that column, or when no board has loaded yet.
 func (a *App) ToReview() (int, bool) {
 	count, known := 0, false
-	for _, h := range a.Hosts {
+	for _, h := range a.connected() {
 		board := a.CachedBoard(h.Info.Name)
 		if board == nil {
 			continue

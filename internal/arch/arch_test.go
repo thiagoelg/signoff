@@ -28,6 +28,7 @@ var allowed = map[string][]string{
 	"internal/codeintel": {"internal/core"},
 	"internal/gitrepo":   {"internal/core", "internal/diff"},
 	"internal/github":    {"internal/core", "internal/diff", "internal/ghauth"},
+	"internal/setup":     {"internal/core", "internal/ghauth"},
 	"internal/demo":      {"internal/core", "internal/ghauth"},
 	"internal/app":       {"internal/core", "internal/diff", "internal/codeintel"},
 	"internal/server":    {"internal/core", "internal/app"},

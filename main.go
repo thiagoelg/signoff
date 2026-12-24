@@ -36,8 +36,8 @@ Usage:
   signoff install                  add Signoff to the app launcher (Linux)
   signoff uninstall                remove it from there, but keep settings and drafts
 
-It uses the logins of the GitHub CLI. Run "gh auth login" once per host,
-including GitHub Enterprise hosts.
+It uses the logins of the GitHub CLI. The first start leads you through
+everything that is missing, and logs you in.
 
 Flags:
 `

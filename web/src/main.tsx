@@ -7,7 +7,9 @@ import { Help } from "~/features/help";
 import { Omnibar } from "~/features/omnibar";
 import { ReviewScreen } from "~/features/review";
 import { SettingsDialog } from "~/features/settings";
+import { SetupWizard } from "~/features/setup";
 import {
+  boot,
   canGoBack,
   canGoForward,
   connected,
@@ -125,7 +127,9 @@ startSession().then(
     render(
       () => (
         <Errored fallback={(error) => <Crash error={error()} />}>
-          <App />
+          <Show when={!boot()?.needsSetup} fallback={<SetupWizard />}>
+            <App />
+          </Show>
         </Errored>
       ),
       root,

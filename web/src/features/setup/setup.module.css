@@ -1,0 +1,133 @@
+.page {
+  display: flex;
+  flex: 1;
+  overflow: auto;
+  padding: 24px;
+  background: var(--bg);
+}
+
+.wizard {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  width: 100%;
+  max-width: 520px;
+  margin: 12vh auto auto;
+}
+
+.wizard header {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  text-align: center;
+}
+
+.wizard h1 {
+  font-size: var(--size-title);
+  line-height: 30px;
+}
+
+.steps {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.step {
+  padding: 12px 0;
+}
+
+.step:first-child {
+  padding-top: 0;
+}
+
+.step:last-child {
+  padding-bottom: 0;
+}
+
+.step + .step {
+  border-top: 1px solid var(--line);
+}
+
+.step:not(.current) strong {
+  color: var(--soft);
+}
+
+.name {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.content {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 10px 0 2px 24px;
+}
+
+.install {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.command {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 5px 6px 5px 10px;
+  border: 1px solid var(--edge);
+  border-radius: var(--radius);
+  background: var(--raised);
+  color: var(--ink);
+}
+
+.command code {
+  overflow-x: auto;
+  user-select: all;
+  white-space: nowrap;
+}
+
+.actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.actions small {
+  flex: 1;
+}
+
+.code {
+  padding: 14px;
+  border: 1px solid var(--edge);
+  border-radius: var(--radius);
+  background: var(--raised);
+  color: var(--ink);
+  font: 600 28px / 34px var(--mono);
+  letter-spacing: 0.08em;
+  text-align: center;
+  user-select: all;
+}
+
+.accounts {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.accounts li {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.problem {
+  color: var(--bad-text);
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}

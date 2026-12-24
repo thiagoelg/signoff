@@ -2,6 +2,7 @@ package mcp
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"net/url"
 	"slices"
@@ -64,6 +65,9 @@ func (s *server) list(ctx context.Context, _ string, in listInput) (string, erro
 	var boot core.Boot
 	if err := s.api.get(ctx, "/api/boot", nil, &boot); err != nil {
 		return "", err
+	}
+	if boot.NeedsSetup {
+		return "", errors.New("Signoff is not set up yet. Ask the user to open Signoff, which leads them through it")
 	}
 	var b strings.Builder
 	for _, h := range boot.Hosts {

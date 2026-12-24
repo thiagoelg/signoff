@@ -54,4 +54,6 @@ type Boot struct {
 	ReadOnly       bool     `json:"readOnly"`
 	Demo           bool     `json:"demo"`
 	Version        string   `json:"version"`
+	// NeedsSetup tells whether a tool or a login is missing.
+	NeedsSetup bool `json:"needsSetup"`
 }

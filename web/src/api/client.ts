@@ -13,12 +13,14 @@ import type {
   FileText,
   FollowedRepo,
   Hover,
+  LoginRequest,
   PRRef,
   PRSummary,
   PullRequest,
   RepoRef,
   ReviewDraft,
   Settings,
+  Setup,
   Submission,
   ViewedFiles,
 } from "./types.gen";
@@ -87,6 +89,12 @@ export const prKey = (r: PRRef) => `${r.host}/${r.owner}/${r.repo}/${r.number}`;
 
 export const api = {
   boot: () => get<Boot>("/api/boot"),
+  setup: () => get<Setup>("/api/setup"),
+  downloadGH: () => request<void>("POST", "/api/setup/download"),
+  logIn: (host: string) => request<void>("POST", "/api/setup/login", { host } satisfies LoginRequest),
+  cancelLogin: () => request<void>("DELETE", "/api/setup/login"),
+  /** Lets Signoff use the logins of the setup. */
+  finishSetup: () => request<void>("POST", "/api/setup/finish"),
   /** `keepalive` lets the request finish after the window has closed. */
   saveSettings: (s: Settings, keepalive = false) => request<void>("PUT", "/api/settings", s, { keepalive }),
   /** Shows a web page in the default browser, where the user is signed in to GitHub. */

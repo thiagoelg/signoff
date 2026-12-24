@@ -1,7 +1,6 @@
 package main
 
 import (
-	"fmt"
 	"os"
 	"path/filepath"
 	"strings"
@@ -14,6 +13,7 @@ import (
 	"github.com/thiagoelg/signoff/internal/github"
 	"github.com/thiagoelg/signoff/internal/gitrepo"
 	"github.com/thiagoelg/signoff/internal/highlight"
+	"github.com/thiagoelg/signoff/internal/setup"
 	"github.com/thiagoelg/signoff/internal/store"
 )
 
@@ -30,7 +30,7 @@ func build(o options, data, cache string) (*built, error) {
 			closers[i]()
 		}
 	}
-	hosts, err := hostsFor(o, &closers)
+	found, err := hostsFor(o, &closers)
 	if err != nil {
 		closeAll()
 		return nil, err
@@ -41,32 +41,49 @@ func build(o options, data, cache string) (*built, error) {
 		return nil, err
 	}
 	events := app.NewEvents()
-
-	byName := map[string]*ghauth.Host{}
-	deps := app.Deps{
-		Store: st, Highlighter: highlight.New(), Code: codeintel.New(events.RepoStatus),
+	helper := setup.New(filepath.Join(data, "tools"))
+	closers = append(closers, helper.Close)
+	a := app.New(app.Deps{
+		FindHosts: func() ([]app.Host, error) {
+			hosts, err := found()
+			if err != nil {
+				return nil, err
+			}
+			var out []app.Host
+			for _, h := range hosts {
+				out = append(out, connect(h, st.CacheDir("mirrors"), o.readOnly))
+			}
+			return out, nil
+		},
+		Store: st, Highlighter: highlight.New(), Code: codeintel.New(events.RepoStatus), Setup: helper,
 		Events: events, ReadOnly: o.readOnly, Demo: o.demo, Version: version,
-	}
-	for _, h := range hosts {
-		byName[h.Name] = h
-		deps.Hosts = append(deps.Hosts, app.Host{Info: core.HostInfo{Name: h.Name, User: h.User}, GitHub: github.NewClient(h, o.readOnly)})
-	}
-	deps.OpenRepo = func(ref core.RepoRef) (app.Repo, error) {
-		dir := filepath.Join(st.CacheDir("mirrors"), filepath.FromSlash(ref.Key()))
-		if !strings.HasPrefix(dir, st.CacheDir("mirrors")+string(filepath.Separator)) {
-			return nil, app.ErrInvalid
-		}
-		host := byName[ref.Host]
-		return gitrepo.Open(dir, host.Git+"/"+ref.Owner+"/"+ref.Repo, credentialHelper(host))
-	}
-	a := app.New(deps)
+	})
 	closers = append(closers, a.Close)
+	if err := a.Connect(); err != nil {
+		closeAll()
+		return nil, err
+	}
 	return &built{app: a, close: closeAll}, nil
 }
 
-func hostsFor(o options, closers *[]func()) ([]*ghauth.Host, error) {
+func connect(h *ghauth.Host, mirrors string, readOnly bool) app.Host {
+	return app.Host{
+		Info:   core.HostInfo{Name: h.Name, User: h.User},
+		GitHub: github.NewClient(h, readOnly),
+		OpenRepo: func(ref core.RepoRef) (app.Repo, error) {
+			dir := filepath.Join(mirrors, filepath.FromSlash(ref.Key()))
+			if !strings.HasPrefix(dir, mirrors+string(filepath.Separator)) {
+				return nil, app.ErrInvalid
+			}
+			return gitrepo.Open(dir, h.Git+"/"+ref.Owner+"/"+ref.Repo, h.CredentialHelper())
+		},
+	}
+}
+
+// hostsFor returns what lists the hosts. The demo starts its own hosts once.
+func hostsFor(o options, closers *[]func()) (func() ([]*ghauth.Host, error), error) {
 	if !o.demo {
-		return ghauth.Discover()
+		return ghauth.Discover, nil
 	}
 	dir, err := os.MkdirTemp("", "signoff-demo-")
 	if err != nil {
@@ -82,15 +99,5 @@ func hostsFor(o options, closers *[]func()) ([]*ghauth.Host, error) {
 		*closers = append(*closers, hub.Close)
 		hosts = append(hosts, hub.Host())
 	}
-	return hosts, nil
-}
-
-// credentialHelper lets git ask gh for the login, so tokens never show up in
-// command lines or in the mirror's configuration.
-func credentialHelper(h *ghauth.Host) string {
-	gh, err := ghauth.GHPath()
-	if err != nil || h.Static != "" {
-		return ""
-	}
-	return fmt.Sprintf(`!"%s" auth git-credential`, filepath.ToSlash(gh))
+	return func() ([]*ghauth.Host, error) { return hosts, nil }, nil
 }

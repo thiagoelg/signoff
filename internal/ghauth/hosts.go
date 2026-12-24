@@ -9,6 +9,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"io/fs"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -22,6 +23,8 @@ import (
 // HostsFileEnv names a JSON file that replaces gh as the source of hosts.
 const HostsFileEnv = "SIGNOFF_HOSTS"
 
+const tokenTimeout = 10 * time.Second
+
 type Host struct {
 	Name    string `json:"name"`
 	User    string `json:"user"`
@@ -30,8 +33,16 @@ type Host struct {
 	Git     string `json:"git"`
 	Static  string `json:"token,omitempty"`
 
-	mu    sync.Mutex
-	token string
+	mu     sync.Mutex
+	token  string
+	asking *question
+}
+
+// question is one run of gh that several requests may wait for.
+type question struct {
+	answered chan struct{}
+	token    string
+	err      error
 }
 
 func NewHost(name, user string) *Host {
@@ -55,22 +66,42 @@ func (h *Host) Token(ctx context.Context) (string, error) {
 		return h.Static, nil
 	}
 	h.mu.Lock()
-	defer h.mu.Unlock()
 	if h.token != "" {
+		defer h.mu.Unlock()
 		return h.token, nil
 	}
-	gh, err := GHPath()
-	if err != nil {
-		return "", err
+	if h.asking == nil {
+		h.asking = &question{answered: make(chan struct{})}
+		go h.ask(h.asking)
 	}
-	ctx, cancel := context.WithTimeout(ctx, 10*time.Second)
-	defer cancel()
-	out, err := exec.CommandContext(ctx, gh, "auth", "token", "--hostname", h.Name).Output()
-	if err != nil {
-		return "", fmt.Errorf("gh has no token for %s; run: gh auth login --hostname %s", h.Name, h.Name)
+	q := h.asking
+	h.mu.Unlock()
+	select {
+	case <-q.answered:
+		return q.token, q.err
+	case <-ctx.Done():
+		return "", ctx.Err()
+	case <-time.After(tokenTimeout):
+		return "", fmt.Errorf("gh has not answered with the token for %s yet; your keyring may be locked", h.Name)
 	}
-	h.token = strings.TrimSpace(string(out))
-	return h.token, nil
+}
+
+// ask runs gh to its end, also when nobody waits for it any more. It may be
+// renewing the login, and the login is lost when somebody interrupts that.
+func (h *Host) ask(q *question) {
+	gh, err := ghPath()
+	if err == nil {
+		var out []byte
+		if out, err = exec.Command(gh, "auth", "token", "--hostname", h.Name).Output(); err != nil {
+			err = fmt.Errorf("gh has no token for %s; run: gh auth login --hostname %s", h.Name, h.Name)
+		}
+		q.token = strings.TrimSpace(string(out))
+	}
+	q.err = err
+	h.mu.Lock()
+	h.token, h.asking = q.token, nil
+	h.mu.Unlock()
+	close(q.answered)
 }
 
 // ForgetToken makes the next request ask gh again, which picks up a new login.
@@ -80,38 +111,40 @@ func (h *Host) ForgetToken() {
 	h.mu.Unlock()
 }
 
-func GHPath() (string, error) {
-	if p, err := exec.LookPath("gh"); err == nil {
-		return p, nil
+func ghPath() (string, error) {
+	gh, err := exec.LookPath("gh")
+	if err != nil {
+		return "", errors.New("the GitHub CLI (gh) was not found; install it from https://cli.github.com")
 	}
-	// Apps started from a desktop launcher often miss the shell's PATH additions.
-	candidates := []string{"/opt/homebrew/bin/gh", "/usr/local/bin/gh", "/home/linuxbrew/.linuxbrew/bin/gh"}
-	if runtime.GOOS == "windows" {
-		candidates = []string{filepath.Join(os.Getenv("ProgramFiles"), "GitHub CLI", "gh.exe")}
-	}
-	for _, c := range candidates {
-		if _, err := os.Stat(c); err == nil {
-			return c, nil
-		}
-	}
-	return "", errors.New("the GitHub CLI (gh) was not found; install it from https://cli.github.com and run: gh auth login")
+	return gh, nil
 }
 
+// CredentialHelper lets git ask gh for the login, so tokens never show up in
+// command lines or in the configuration of a repository.
+func (h *Host) CredentialHelper() string {
+	gh, err := ghPath()
+	if err != nil || h.Static != "" {
+		return ""
+	}
+	return fmt.Sprintf(`!"%s" auth git-credential`, filepath.ToSlash(gh))
+}
+
+// Discover lists the logins of the user. There may be none.
 func Discover() ([]*Host, error) {
 	if file := os.Getenv(HostsFileEnv); file != "" {
 		return fromFile(file)
 	}
 	f, err := os.Open(filepath.Join(configDir(), "hosts.yml"))
-	if err != nil {
-		if os.Getenv("GH_TOKEN") != "" || os.Getenv("GITHUB_TOKEN") != "" {
-			return []*Host{NewHost("github.com", "")}, nil
-		}
-		return nil, errors.New("no GitHub login found; run: gh auth login")
+	if err != nil && !errors.Is(err, fs.ErrNotExist) {
+		return nil, err
 	}
-	defer f.Close()
-	hosts := parseHosts(f)
-	if len(hosts) == 0 {
-		return nil, errors.New("no GitHub login found; run: gh auth login")
+	var hosts []*Host
+	if err == nil {
+		defer f.Close()
+		hosts = parseHosts(f)
+	}
+	if len(hosts) == 0 && (os.Getenv("GH_TOKEN") != "" || os.Getenv("GITHUB_TOKEN") != "") {
+		return []*Host{NewHost("github.com", "")}, nil
 	}
 	return hosts, nil
 }
