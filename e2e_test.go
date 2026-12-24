@@ -13,6 +13,7 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/thiagoelg/signoff/internal/app"
 	"github.com/thiagoelg/signoff/internal/core"
@@ -348,6 +349,69 @@ func TestOpenWindow(t *testing.T) {
 	c.must("POST", "/api/window", ask, nil)
 	if !slices.Equal(c.opened, []string{"window pr/github.com/kite/kite/1 false"}) {
 		t.Errorf("opened %q", c.opened)
+	}
+}
+
+func TestNews(t *testing.T) {
+	c := startStack(t, false)
+	heard := make(chan core.News, 1)
+	c.app.OnNews = func(n core.News) { heard <- n }
+	load := func() *core.Board {
+		var board core.Board
+		c.must("GET", "/api/board/"+demo.HostName, nil, &board)
+		return &board
+	}
+	forget := func() core.PRSummary {
+		board := load()
+		first := board.Columns[0].Found[0]
+		board.Columns[0].Found = board.Columns[0].Found[1:]
+		c.app.Store.CachePut("board/"+demo.HostName, board)
+		return first
+	}
+	want := forget()
+	load()
+	select {
+	case news := <-heard:
+		if len(news.Asked) != 1 || news.Asked[0].Key() != want.Key() || len(news.Pushed) != 0 {
+			t.Errorf("news: %+v", news)
+		}
+	case <-time.After(5 * time.Second):
+		t.Fatal("nobody heard about the new pull request")
+	}
+	settings := c.app.Store.Settings()
+	settings.Notifications = false
+	if err := c.app.SaveSettings(settings); err != nil {
+		t.Fatal(err)
+	}
+	forget()
+	load()
+	select {
+	case news := <-heard:
+		t.Errorf("notifications are off: %+v", news)
+	case <-time.After(200 * time.Millisecond):
+	}
+}
+
+func TestNotes(t *testing.T) {
+	pull := func(number int, review string) core.PRSummary {
+		ref := core.PRRef{RepoRef: core.RepoRef{Host: "github.com", Owner: "kite", Repo: "kite"}, Number: number}
+		return core.PRSummary{PRRef: ref, Title: "Title", URL: fmt.Sprintf("https://github.com/kite/kite/pull/%d", number), Author: core.Actor{Login: "ana"}, MyReview: review}
+	}
+	var opened []string
+	news := core.News{
+		Asked:  []core.PRSummary{pull(1, ""), pull(2, "APPROVED")},
+		Pushed: []core.PRSummary{pull(3, "APPROVED"), pull(4, "APPROVED"), pull(5, "APPROVED"), pull(6, "APPROVED")},
+	}
+	var titles []string
+	for _, note := range notesOf(news, func(route string) { opened = append(opened, route) }) {
+		titles = append(titles, note.Title)
+		note.Open()
+	}
+	if want := []string{"Review requested", "Review requested again", "4 pull requests have new commits since your review"}; !slices.Equal(titles, want) {
+		t.Errorf("titles: %q", titles)
+	}
+	if want := []string{"pr/github.com/kite/kite/1", "pr/github.com/kite/kite/2", ""}; !slices.Equal(opened, want) {
+		t.Errorf("opened: %q", opened)
 	}
 }
 

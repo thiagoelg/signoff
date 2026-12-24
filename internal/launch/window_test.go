@@ -22,7 +22,7 @@ func TestCloseWindow(t *testing.T) {
 			if err := os.WriteFile(bin, []byte("#!/bin/sh\n"+tc.script+"\n"), 0o700); err != nil {
 				t.Fatal(err)
 			}
-			w, err := openWith(bin, "http://127.0.0.1", t.TempDir())
+			w, err := openWith(bin, "http://127.0.0.1", "http://127.0.0.1/", t.TempDir())
 			if err != nil {
 				t.Fatal(err)
 			}

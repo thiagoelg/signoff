@@ -96,6 +96,12 @@ type App struct {
 	pictures flights[[]byte]
 	diffs    diffCache
 
+	// OnNews hears what is new on a board, unless the user has turned that off. Set it before the first use.
+	OnNews func(core.News)
+
+	// boards is held while a new board replaces the cached one.
+	boards sync.Mutex
+
 	mu    sync.Mutex
 	repos map[string]Repo
 }

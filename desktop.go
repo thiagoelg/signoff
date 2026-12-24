@@ -42,27 +42,45 @@ type desktop struct {
 	profile    string
 	signInCode func() string
 
+	// opening is held while a window opens, so that a second click finds it.
+	opening sync.Mutex
 	mu      sync.Mutex
 	windows []*launch.Window
 }
 
 func (d *desktop) OpenLink(url string) error { return launch.OpenLink(url) }
 
+// OpenWindow shows the window that is already open, or opens one.
 func (d *desktop) OpenWindow(route string, tab bool) error {
+	d.opening.Lock()
+	defer d.opening.Unlock()
+	if window := d.latest(); !tab && window != nil && window.Show(route) == nil {
+		return nil
+	}
 	link := linkTo(d.url, d.signInCode(), route)
 	if !tab {
-		window, err := launch.OpenWindow(link, d.profile)
+		window, err := launch.OpenWindow(d.url, link, d.profile)
 		if err != nil {
 			return err
 		}
 		if window != nil {
 			d.mu.Lock()
 			defer d.mu.Unlock()
-			d.windows = append(slices.DeleteFunc(d.windows, (*launch.Window).Closed), window)
+			d.windows = append(d.windows, window)
 			return nil
 		}
 	}
 	return launch.OpenLink(link)
+}
+
+func (d *desktop) latest() *launch.Window {
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	d.windows = slices.DeleteFunc(d.windows, (*launch.Window).Closed)
+	if len(d.windows) == 0 {
+		return nil
+	}
+	return d.windows[len(d.windows)-1]
 }
 
 func (d *desktop) close() {
@@ -123,6 +141,12 @@ func ask(i launch.Instance, path string, body, answer any) error {
 	return json.NewDecoder(res.Body).Decode(answer)
 }
 
+func report(err error) {
+	if err != nil {
+		fmt.Fprintln(os.Stderr, "signoff:", err)
+	}
+}
+
 // waitForTray reports whether the desktop has a tray. A start without a window
 // has nothing else to show, so it waits for the tray.
 func waitForTray(ctx context.Context, patient bool) bool {
@@ -145,11 +169,6 @@ func waitForTray(ctx context.Context, patient bool) bool {
 
 // showTray keeps the icon in the tray for as long as serve runs.
 func showTray(ctx context.Context, stop context.CancelFunc, serve func() error, windows *desktop, a *app.App, o options) error {
-	report := func(err error) {
-		if err != nil {
-			fmt.Fprintln(os.Stderr, "signoff:", err)
-		}
-	}
 	actions := tray.Actions{
 		Open:          func() { report(windows.OpenWindow("", o.browser)) },
 		OpenTab:       func() { report(windows.OpenWindow("", true)) },

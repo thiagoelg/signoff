@@ -278,6 +278,23 @@ export interface Bundle {
 }
 
 //////////
+// source: news.go
+
+/**
+ * News is what happened between two loads of a board.
+ */
+export interface News {
+  /**
+   * Asked holds the pull requests that started to wait for the user's review.
+   */
+  Asked: PRSummary[];
+  /**
+   * Pushed holds the pull requests that got commits after the user had reviewed them.
+   */
+  Pushed: PRSummary[];
+}
+
+//////////
 // source: protocol.go
 
 /**
@@ -537,6 +554,10 @@ export interface Settings {
    * BoardScope limits the board to an organization ("host/owner") or a repository ("host/owner/name").
    */
   boardScope: string;
+  /**
+   * Notifications tells whether the desktop shows what is new on the board.
+   */
+  notifications: boolean;
 }
 /**
  * ToReviewColumn is the ID of the column for reviews that others asked the user for.

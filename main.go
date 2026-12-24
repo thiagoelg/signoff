@@ -16,8 +16,10 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/thiagoelg/signoff/internal/core"
 	"github.com/thiagoelg/signoff/internal/install"
 	"github.com/thiagoelg/signoff/internal/launch"
+	"github.com/thiagoelg/signoff/internal/notify"
 	"github.com/thiagoelg/signoff/internal/server"
 	"github.com/thiagoelg/signoff/internal/store"
 	"github.com/thiagoelg/signoff/web"
@@ -181,6 +183,16 @@ func run(o options) error {
 	windows := &desktop{url: instance.URL, profile: profile}
 	handler := server.New(built.app, instance.Token, web.Files(), windows)
 	windows.signInCode = handler.SignInCode
+	// The demo makes new commits with every start, which are no news.
+	if !o.noOpen && !o.demo {
+		if notifier, err := notify.New(); err == nil {
+			built.app.OnNews = func(news core.News) {
+				for _, note := range notesOf(news, func(route string) { report(windows.OpenWindow(route, o.browser)) }) {
+					report(notifier.Show(note))
+				}
+			}
+		}
+	}
 	if err := launch.Announce(announcement, instance); err != nil {
 		return err
 	}

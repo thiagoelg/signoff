@@ -19,6 +19,7 @@ var allowed = map[string][]string{
 	"internal/ghauth":    {},
 	"internal/launch":    {},
 	"internal/tray":      {},
+	"internal/notify":    {},
 	"internal/install":   {},
 	"web":                {},
 	"internal/diff":      {"internal/core"},

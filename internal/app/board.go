@@ -37,11 +37,26 @@ func (a *App) Board(ctx context.Context, host string) (*core.Board, error) {
 		return nil, err
 	}
 	if !slices.ContainsFunc(board.Columns, func(c core.ColumnItems) bool { return c.Problem != "" }) {
-		a.Store.CachePut("board/"+host, board)
+		a.keep(board)
 		a.Events.Publish(core.Event{Type: core.EventTypeBoard})
 	}
 	a.tasks.start(func(ctx context.Context) { a.prefetch(ctx, board) })
 	return board, nil
+}
+
+// keep replaces the cached board and tells what is new since then.
+func (a *App) keep(board *core.Board) {
+	a.boards.Lock()
+	old := a.CachedBoard(board.Host)
+	a.Store.CachePut("board/"+board.Host, board)
+	a.boards.Unlock()
+	if old == nil || a.OnNews == nil || !a.Store.Settings().Notifications {
+		return
+	}
+	at := slices.IndexFunc(a.Hosts, func(h Host) bool { return h.Info.Name == board.Host })
+	if news := board.NewsSince(old, a.Hosts[at].Info.User); len(news.Asked)+len(news.Pushed) > 0 {
+		a.tasks.start(func(context.Context) { a.OnNews(news) })
+	}
 }
 
 // KeepBoardsFresh loads all boards now and then, for as long as ctx lasts.

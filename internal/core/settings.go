@@ -14,6 +14,8 @@ type Settings struct {
 	BoardFilter   string   `json:"boardFilter"`
 	// BoardScope limits the board to an organization ("host/owner") or a repository ("host/owner/name").
 	BoardScope string `json:"boardScope"`
+	// Notifications tells whether the desktop shows what is new on the board.
+	Notifications bool `json:"notifications"`
 }
 
 func DefaultSettings() Settings {
@@ -21,6 +23,7 @@ func DefaultSettings() Settings {
 		Theme: "system", Layout: "split", FontSize: 14, TabSize: 4, TreeWidth: 280, PanelWidth: 520,
 		Columns:       DefaultColumns(),
 		FollowedRepos: []string{},
+		Notifications: true,
 	}
 }
 

@@ -29,6 +29,13 @@ export function SettingsDialog(props: { onClose: () => void }) {
             <option value="light">Light</option>
           </select>
         </Field>
+        <Field label="Notifications" hint="When someone asks for your review, or pushes commits after it.">
+          <input
+            type="checkbox"
+            checked={settings().notifications}
+            onChange={(e) => changeSettings({ notifications: e.currentTarget.checked })}
+          />
+        </Field>
         <Field label="Font size">{number("fontSize", 9, 24)}</Field>
         <Field label="Tab size">{number("tabSize", 1, 8)}</Field>
         <Field

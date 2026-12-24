@@ -31,7 +31,9 @@ The window is a Chromium-based browser in app mode, apart from your own tabs and
 
 To start it from your app launcher on Linux, run `make install`. It copies the program to `~/.local/bin` and adds an entry with the icon. Run it again after an update, then quit Signoff in the tray and start it again. `signoff uninstall` removes both, but keeps your settings and drafts.
 
-Signoff stays in the system tray after you close its window, so it opens faster and keeps the board fresh. The menu of the icon shows how many pull requests wait for your review, opens the board in a window or in a browser tab, starts Signoff at login, and quits it. Without a tray, as in GNOME without an extension, Signoff ends with its last window.
+Signoff stays in the system tray after you close its window, so it opens faster and keeps the board fresh. The menu of the icon shows how many pull requests wait for your review, opens the board in a window or in a browser tab, starts Signoff at login, and quits it. "Open Signoff" brings the open window to the front. Without a tray, as in GNOME without an extension, Signoff ends with its last window.
+
+Signoff looks for news every five minutes. It shows a notification when someone asks for your review, and when a pull request gets commits after you reviewed it. On Linux, a click on it opens the pull request. You can turn notifications off in the settings.
 
 ## Go anywhere
 

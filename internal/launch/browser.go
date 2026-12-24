@@ -42,32 +42,42 @@ const closeTimeout = 3 * time.Second
 
 // Window is a browser process that shows only Signoff.
 type Window struct {
+	server  string
 	process *os.Process
 	closed  chan struct{}
+	control *control
 }
 
-// OpenWindow shows url in a window of its own. The browser keeps what it stores in profile,
+// OpenWindow shows url, which belongs to server, in a window of its own. The browser keeps what it stores in profile,
 // apart from the tabs and extensions of the user.
 // It returns nil when no suitable browser is installed.
-func OpenWindow(url, profile string) (*Window, error) {
+func OpenWindow(server, url, profile string) (*Window, error) {
 	for _, b := range appBrowsers() {
 		if bin, err := exec.LookPath(b); err == nil {
-			return openWith(bin, url, profile)
+			return openWith(bin, server, url, profile)
 		}
 	}
 	return nil, nil
 }
 
-func openWith(bin, url, profile string) (*Window, error) {
+func openWith(bin, server, url, profile string) (*Window, error) {
 	cmd := exec.Command(bin, "--app="+url, "--user-data-dir="+profile, "--class=signoff",
 		"--no-first-run", "--no-default-browser-check", "--hide-crash-restore-bubble")
 	ownGroup(cmd)
-	if err := cmd.Start(); err != nil {
+	control, err := newControl(cmd)
+	if err != nil {
 		return nil, err
 	}
-	w := &Window{process: cmd.Process, closed: make(chan struct{})}
+	err = cmd.Start()
+	control.started()
+	if err != nil {
+		control.close()
+		return nil, err
+	}
+	w := &Window{server: server, process: cmd.Process, closed: make(chan struct{}), control: control}
 	go func() {
 		_ = cmd.Wait()
+		control.close()
 		close(w.closed)
 	}()
 	return w, nil

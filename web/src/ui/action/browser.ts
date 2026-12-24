@@ -6,11 +6,11 @@ export function openInBrowser(url: string): void {
   api.openLink(url).catch(toastError);
 }
 
-/** Makes every link with `target="_blank"` open in the default browser. */
+/** Makes every link to another site open in the default browser, also with the middle button. */
 export function sendLinksToBrowser(): void {
   const send = (e: MouseEvent) => {
-    const link = (e.target as Element).closest<HTMLAnchorElement>('a[target="_blank"]');
-    if (link && e.button < 2 && !e.defaultPrevented) {
+    const link = (e.target as Element).closest<HTMLAnchorElement>('a[href^="http"]');
+    if (link && link.origin !== location.origin && e.button < 2 && !e.defaultPrevented) {
       e.preventDefault();
       openInBrowser(link.href);
     }
